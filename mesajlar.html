@@ -93,9 +93,9 @@
 <script type="module">
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-/* ====== BURAYI KENDİ SUPABASE BİLGİLERİNLE DEĞİŞTİR ====== */
-const SUPABASE_URL = "https://PROJE_KODUN.supabase.co";
-const SUPABASE_ANON_KEY = "BURAYA_ANON_PUBLIC_KEY";
+/* ====== Supabase bilgileri (üyeler.html ile aynı proje) ====== */
+const SUPABASE_URL = "https://fhjvkdzlepjjfbiryped.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_amNuze7KyBJU9RV4ySycWA_4MowzHo-";
 /* ========================================================= */
 
 const sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
@@ -170,8 +170,9 @@ function setAvatar(el, u){
 }
 
 async function loadProfiles(){
-  const { data, error } = await sb.from("profiles").select("id,name,photo").order("name");
-  if (error || !me) return;
+  const res = await sb.from("profiles").select("id,_name,avatar_url").order("_name");
+  if (res.error || !me) return;
+  const data = res.data.map(r => ({ id: r.id, name: r._name, photo: r.avatar_url }));
   const mine = data.find(p => p.id === me.id) || { name: (me.user_metadata && me.user_metadata.name) || "Ben" };
   $("myName").textContent = mine.name;
   setAvatar($("myAvatar"), mine);
@@ -227,7 +228,7 @@ $("photoFile").onchange = async e => {
   $("photoMsg").textContent = "Yükleniyor...";
   try {
     const photo = await resizeImage(f);
-    const { error } = await sb.from("profiles").update({ photo }).eq("id", me.id);
+    const { error } = await sb.from("profiles").update({ avatar_url: photo }).eq("id", me.id);
     if (error) throw error;
     $("photoMsg").textContent = "Fotoğraf güncellendi ✓";
     loadProfiles();
