@@ -397,7 +397,8 @@ const SUPABASE_KEY = "BURAYA_ANON_KEY";
         s.style.cssText = "margin:6px 2px;font-size:14px;opacity:.8";
         a.after(s);
       }
-      s.textContent = "⬇ " + (counts[a.href] || 0) + " indirme";
+    const t = "⬇ " + (counts[a.href] || 0) + " indirme";
+if (s.textContent !== t) s.textContent = t;
     });
   }
 
