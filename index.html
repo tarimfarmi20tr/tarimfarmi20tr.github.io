@@ -14,25 +14,19 @@ if ("serviceWorker" in navigator) {
 }
 </script><script>
 document.addEventListener("DOMContentLoaded",function(){
-  var st="position:fixed;bottom:18px;z-index:999;background:#7ed300;color:#000;padding:12px 18px;border-radius:30px;font-weight:700;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4)";
-  var a=document.createElement("a");
-  a.href="videolar.html";
-  a.textContent="🎬 Videolar";
-  a.style.cssText=st+";right:14px";
-  document.body.appendChild(a);
-    var u=document.createElement("a");
-  u.href="uyeler.html";
-  u.textContent="👥 Üyeler";
-  u.style.cssText=st+";left:14px";
-    document.body.appendChild(u);
-
-  var t=document.createElement("a");
-  t.href="toplu-modlar.html";
-  t.textContent="📦 Toplu Mod";
-  t.style.cssText=st+";left:50%;transform:translateX(-50%);white-space:nowrap";
-  document.body.appendChild(t);
+  var bar=document.createElement("div");
+  bar.style.cssText="position:fixed;bottom:12px;left:0;right:0;z-index:999;display:flex;justify-content:center;gap:6px;padding:0 10px;pointer-events:none";
+  var st="pointer-events:auto;flex:1;max-width:160px;text-align:center;white-space:nowrap;background:#7ed300;color:#000;padding:10px 6px;border-radius:24px;font-weight:700;font-size:13px;text-decoration:none;box-shadow:0 4px 12px rgba(0,0,0,.4)";
+  [["uyeler.html","👥 Üyeler"],["toplu-modlar.html","📦 Toplu Mod"],["videolar.html","🎬 Videolar"]].forEach(function(b){
+    var a=document.createElement("a");
+    a.href=b[0];
+    a.textContent=b[1];
+    a.style.cssText=st;
+    bar.appendChild(a);
   });
- </script>
+  document.body.appendChild(bar);
+});
+  </script>
   <script>
 (function(){
   function tasi(){
