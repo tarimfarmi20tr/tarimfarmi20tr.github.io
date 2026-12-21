@@ -213,7 +213,7 @@ function packHtml(p){
       <h2>${esc(p.title)}</h2>
       ${p.description?`<p class="d">${esc(p.description)}</p>`:""}
       ${btns.length?`<div class="links">${btns.join("")}</div>`:""}
-      <div class="meta"><span>${esc(p.user_name||"")} · ${new Date(p.created_at).toLocaleDateString("tr-TR")}</span>
+      <div class="meta"><span>tarimfarmi20tr · ${new Date(p.created_at).toLocaleDateString("tr-TR")}</span>
       ${can?`<div class="acts"><button class="b dark" style="padding:6px 12px;font-size:13px" data-edit="${p.id}">Düzenle</button><button class="b red" style="padding:6px 12px;font-size:13px" data-del="${p.id}">Sil</button></div>`:""}</div>
     </div></article>`;
 }
