@@ -65,6 +65,13 @@
   .own{display:flex!important;gap:10px;align-items:flex-start;color:#fff!important;font-size:14px!important;margin-top:16px!important}
   .own input{width:auto!important;margin-top:3px;flex:0 0 auto}
   .hidden{display:none!important}
+  .thumbs{display:flex;gap:10px;flex-wrap:wrap;margin:6px 0}
+  .thumbs div{position:relative}
+  .thumbs img{width:76px;height:58px;object-fit:cover;border-radius:8px;display:block}
+  .thumbs button{position:absolute;top:-7px;right:-7px;width:26px;height:26px;border-radius:50%;border:0;background:#d33;color:#fff;font-weight:700}
+  .rm{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:14px;color:#fff}
+  .rm input{width:auto!important}
+  .acts{display:flex;gap:6px}
   .prog{margin-top:10px;font-size:14px;color:var(--lime)}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90%;text-align:center}
 </style>
@@ -87,7 +94,7 @@
 <!-- Paket ekle -->
 <div class="modal" id="mAdd" onclick="if(event.target===this)closeAdd()">
   <div class="sheet">
-    <h2>📦 Toplu Mod Paketi Ekle</h2>
+    <h2 id="formH">📦 Toplu Mod Paketi Ekle</h2>
 
     <label>Paket adı *</label><input id="fTitle" maxlength="80" placeholder="Örn: TÜMOSAN 8000 serisi paket">
     <label>Oyun *</label><select id="fGame"></select>
@@ -107,6 +114,7 @@
     <label>veya video dosyası yükle</label>
     <input id="fVideoFile" type="file" accept="video/*">
     <label>Fotoğraflar (en fazla 6)</label>
+    <div class="thumbs" id="oldImgs"></div>
     <input id="fImgs" type="file" accept="image/*" multiple>
     <div class="hint">Hem video hem fotoğraf ekleyebilirsin, ikisi de olmak zorunda değil.</div>
 
@@ -116,8 +124,8 @@
     <div class="hint">İstediğin kadar Mediafire, Drive, Mega linki ekleyebilirsin.</div>
 
     <h3>📁 Direkt dosya yükle (en fazla 50 MB)</h3>
-    <div id="wApk"><label>🤖 APK dosyası</label><input id="fApk" type="file" accept=".apk,.zip,.rar,.7z"></div>
-    <div id="wIpa" class="hidden"><label>🍎 IPA dosyası</label><input id="fIpa" type="file" accept=".ipa,.zip"></div>
+    <div id="wApk"><label>🤖 APK dosyası</label><div id="oldApk" class="rm hidden"><input type="checkbox" id="rmApk"><span></span></div><input id="fApk" type="file" accept=".apk,.zip,.rar,.7z"></div>
+    <div id="wIpa" class="hidden"><label>🍎 IPA dosyası</label><div id="oldIpa" class="rm hidden"><input type="checkbox" id="rmIpa"><span></span></div><input id="fIpa" type="file" accept=".ipa,.zip"></div>
     <div class="hint">Büyük paketler için yukarıdan Mediafire/Drive linki ekle.</div>
 
     <label class="own"><input type="checkbox" id="fOwn"><span>Bu modları kendim yaptım veya paylaşma iznim var. Başkasına ait modu izinsiz eklemeyeceğim. *</span></label>
@@ -206,7 +214,7 @@ function packHtml(p){
       ${p.description?`<p class="d">${esc(p.description)}</p>`:""}
       ${btns.length?`<div class="links">${btns.join("")}</div>`:""}
       <div class="meta"><span>${esc(p.user_name||"")} · ${new Date(p.created_at).toLocaleDateString("tr-TR")}</span>
-      ${can?`<button class="b red" style="padding:6px 12px;font-size:13px" data-del="${p.id}">Sil</button>`:""}</div>
+      ${can?`<div class="acts"><button class="b dark" style="padding:6px 12px;font-size:13px" data-edit="${p.id}">Düzenle</button><button class="b red" style="padding:6px 12px;font-size:13px" data-del="${p.id}">Sil</button></div>`:""}</div>
     </div></article>`;
 }
 function renderList(){
@@ -226,6 +234,8 @@ $("q").addEventListener("input",renderList);
 document.addEventListener("click",async e=>{
   const th=e.target.closest(".it[data-yt] .thumb");
   if(th){const box=th.parentElement;box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;return}
+  const ed=e.target.closest("[data-edit]");
+  if(ed){openEdit(ed.dataset.edit);return}
   const del=e.target.closest("[data-del]");
   if(del){
     if(!confirm("Bu paket silinsin mi?"))return;
@@ -255,12 +265,52 @@ function syncPlat(){
   $("wApk").classList.toggle("hidden",!p.includes("Android"));
   $("wIpa").classList.toggle("hidden",!p.includes("iOS"));
 }
+let editId=null, keepImgs=[], editRow=null;
+
+function resetForm(){
+  editId=null;editRow=null;keepImgs=[];
+  ["fTitle","fDesc","fVideo"].forEach(i=>$(i).value="");
+  ["fVideoFile","fImgs","fApk","fIpa"].forEach(i=>$(i).value="");
+  $("fOwn").checked=false;$("fGame").selectedIndex=0;$("fPlat").selectedIndex=0;
+  $("lrows").innerHTML="";addRow("Mediafire");addRow("Google Drive");
+  $("oldImgs").innerHTML="";
+  ["oldApk","oldIpa"].forEach(i=>$(i).classList.add("hidden"));
+  $("rmApk").checked=false;$("rmIpa").checked=false;
+  $("formH").textContent="📦 Toplu Mod Paketi Ekle";
+  $("saveBtn").textContent="Kaydet";
+  syncPlat();
+}
 function openAdd(){
   if(!user){toast("Paket eklemek için ana sayfadan giriş yapmalısın");setTimeout(()=>location.href="index.html",1800);return}
-  if(!$("lrows").children.length){addRow("Mediafire");addRow("Google Drive")}
-  syncPlat();$("mAdd").classList.add("open");
+  resetForm();$("mAdd").classList.add("open");
 }
 function closeAdd(){$("mAdd").classList.remove("open")}
+
+function renderOldImgs(){
+  $("oldImgs").innerHTML=keepImgs.map((u,i)=>`<div><img src="${esc(u)}" alt=""><button type="button" data-rmimg="${i}" aria-label="Kaldır">×</button></div>`).join("");
+  $("oldImgs").querySelectorAll("[data-rmimg]").forEach(b=>b.onclick=()=>{keepImgs.splice(+b.dataset.rmimg,1);renderOldImgs()});
+}
+function openEdit(id){
+  const p=packs.find(x=>x.id===id);if(!p)return;
+  resetForm();
+  editId=id;editRow=p;
+  $("formH").textContent="✏️ Paketi Düzenle";
+  $("saveBtn").textContent="Değişiklikleri kaydet";
+  $("fTitle").value=p.title||"";
+  $("fGame").value=norm(p.game);
+  $("fPlat").value=p.platform;
+  $("fDesc").value=p.description||"";
+  $("fVideo").value=p.video_url||"";
+  keepImgs=[...(p.images||[])];renderOldImgs();
+  $("lrows").innerHTML="";
+  (p.links||[]).forEach(l=>addRow(l.label,l.url));
+  if(!(p.links||[]).length)addRow("Mediafire");
+  syncPlat();
+  if(p.apk_url){$("oldApk").classList.remove("hidden");$("oldApk").querySelector("span").textContent="Mevcut APK'yı kaldır ("+(p.apk_name||"dosya")+")"}
+  if(p.ipa_url){$("oldIpa").classList.remove("hidden");$("oldIpa").querySelector("span").textContent="Mevcut IPA'yı kaldır ("+(p.ipa_name||"dosya")+")"}
+  $("fOwn").checked=true;
+  $("mAdd").classList.add("open");
+}
 
 function safeName(n){return n.replace(/[^\w.\-]+/g,"_").slice(-80)}
 async function upload(file,label){
@@ -281,36 +331,44 @@ async function savePack(){
   if(links.some(l=>!okUrl(l.url))){toast("Linkler https:// ile başlamalı");return}
   const vurl=$("fVideo").value.trim();
   if(vurl&&!okUrl(vurl)){toast("Video linki https:// ile başlamalı");return}
-  const imgs=[...$("fImgs").files];
-  if(imgs.length>6){toast("En fazla 6 fotoğraf");return}
+  const newImgs=[...$("fImgs").files];
+  if(keepImgs.length+newImgs.length>6){toast("En fazla 6 fotoğraf olabilir (şu an "+keepImgs.length+" var)");return}
   const apk=plat.includes("Android")?$("fApk").files[0]:null;
   const ipa=plat.includes("iOS")?$("fIpa").files[0]:null;
   const vf=$("fVideoFile").files[0];
-  if(!links.length&&!apk&&!ipa){toast("En az bir indirme linki veya dosya ekle");return}
+  const keepApk=editRow&&editRow.apk_url&&!$("rmApk").checked&&!apk&&plat.includes("Android");
+  const keepIpa=editRow&&editRow.ipa_url&&!$("rmIpa").checked&&!ipa&&plat.includes("iOS");
+  if(!links.length&&!apk&&!ipa&&!keepApk&&!keepIpa){toast("En az bir indirme linki veya dosya ekle");return}
 
   $("saveBtn").disabled=true;
   try{
     let video_url=vurl||null;
     if(vf) video_url=await upload(vf,"video");
-    const images=[];
-    for(let i=0;i<imgs.length;i++) images.push(await upload(imgs[i],`fotoğraf ${i+1}/${imgs.length}`));
-    const row={
-      user_id:user.id,user_name:userName,title,game:$("fGame").value,platform:plat,
-      description:$("fDesc").value.trim()||null,video_url,images,links
-    };
+    const images=[...keepImgs];
+    for(let i=0;i<newImgs.length;i++) images.push(await upload(newImgs[i],`fotoğraf ${i+1}/${newImgs.length}`));
+    const row={title,game:$("fGame").value,platform:plat,description:$("fDesc").value.trim()||null,video_url,images,links};
+
     if(apk){row.apk_url=await upload(apk,"APK");row.apk_name=apk.name;row.apk_size=apk.size}
+    else if(editId&&!keepApk){row.apk_url=null;row.apk_name=null;row.apk_size=null}
     if(ipa){row.ipa_url=await upload(ipa,"IPA");row.ipa_name=ipa.name;row.ipa_size=ipa.size}
+    else if(editId&&!keepIpa){row.ipa_url=null;row.ipa_name=null;row.ipa_size=null}
+
     $("prog").textContent="Kaydediliyor…";
-    const {error}=await sb.from("toplu_paketler").insert(row);
-    if(error) throw new Error(error.message);
-    toast("Paket eklendi ✅");
-    closeAdd();
-    ["fTitle","fDesc","fVideo"].forEach(i=>$(i).value="");
-    ["fVideoFile","fImgs","fApk","fIpa"].forEach(i=>$(i).value="");
-    $("fOwn").checked=false;$("lrows").innerHTML="";
-    activeGame=norm(row.game);
+    if(editId){
+      const {data,error}=await sb.from("toplu_paketler").update(row).eq("id",editId).select();
+      if(error) throw new Error(error.message);
+      if(!data||!data.length) throw new Error("Düzenleme izni yok. Supabase'de duzenleme.sql dosyasını çalıştırdın mı?");
+    }else{
+      row.user_id=user.id;row.user_name=userName;
+      const {error}=await sb.from("toplu_paketler").insert(row);
+      if(error) throw new Error(error.message);
+    }
+    toast(editId?"Değişiklikler kaydedildi ✅":"Paket eklendi ✅");
+    const g=norm(row.game);
+    closeAdd();resetForm();
+    activeGame=g;
     await loadPacks();
-    setTimeout(()=>{const s=$(norm(row.game));if(s)s.scrollIntoView({behavior:"smooth"})},100);
+    setTimeout(()=>{const sec=$(g);if(sec)sec.scrollIntoView({behavior:"smooth"})},100);
   }catch(err){
     toast(err.message||"Kaydedilemedi");
   }finally{
