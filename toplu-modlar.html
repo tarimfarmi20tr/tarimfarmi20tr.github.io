@@ -377,6 +377,52 @@ async function savePack(){
 }
 
 (async()=>{await initAuth();await loadPacks()})();
+</script><script>
+(function () {
+  const SUPABASE_URL = "BURAYA_URL";
+const SUPABASE_KEY = "BURAYA_ANON_KEY";
+  const H = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" };
+  let counts = {};
+
+  const isDl = a => /^https?:/.test(a.href) && a.hostname !== location.hostname
+    && !/youtube\.com|youtu\.be/.test(a.hostname);
+
+  function paint() {
+    document.querySelectorAll("a[href]").forEach(a => {
+      if (!isDl(a)) return;
+      let s = a.nextElementSibling;
+      if (!s || !s.classList.contains("dl-count")) {
+        s = document.createElement("div");
+        s.className = "dl-count";
+        s.style.cssText = "margin:6px 2px;font-size:14px;opacity:.8";
+        a.after(s);
+      }
+      s.textContent = "⬇ " + (counts[a.href] || 0) + " indirme";
+    });
+  }
+
+  async function load() {
+    try {
+      const r = await fetch(SUPABASE_URL + "/rest/v1/download_counts?select=*", { headers: H });
+      (await r.json()).forEach(x => counts[x.pkg_id] = x.count);
+    } catch (e) {}
+    paint();
+  }
+
+  document.addEventListener("click", e => {
+    const a = e.target.closest("a[href]");
+    if (!a || !isDl(a)) return;
+    counts[a.href] = (counts[a.href] || 0) + 1;
+    paint();
+    fetch(SUPABASE_URL + "/rest/v1/rpc/increment_download", {
+      method: "POST", headers: H, keepalive: true,
+      body: JSON.stringify({ p_id: a.href })
+    });
+  });
+
+  new MutationObserver(paint).observe(document.body, { childList: true, subtree: true });
+  load();
+})();
 </script>
 </body>
 </html>
