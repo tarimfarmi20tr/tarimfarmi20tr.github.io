@@ -3,171 +3,322 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2e7d32">
 <title>Toplu Modlar | Modhub-tarimfarmi20tr</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-  :root{
-    --bg:#000; --card:#111513; --line:#2a2f2c; --text:#fff; --muted:#a8b0aa;
-    --lime:#7ed100; --lime-d:#5ea000; --green:#2e7d32;
-  }
+  :root{--bg:#000;--card:#111513;--line:#2a2f2c;--text:#fff;--muted:#a8b0aa;--lime:#7ed300;--lime-d:#5ea000}
   *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding-bottom:40px}
-  header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
-  header a.back{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600}
-  header h1{font-size:1.2rem}
-  main{max-width:760px;margin:0 auto;padding:16px}
-  .tools{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
-  .tools input{flex:1;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--text);font-size:1rem}
-  .tools input:focus,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
-  .chip{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;white-space:nowrap}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,Roboto,sans-serif;line-height:1.45;padding-bottom:50px}
+  header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:10}
+  header .sp{flex:1}
+  header h1{font-size:1.15rem}
+  .b{background:var(--lime);color:#111;border:0;border-radius:12px;padding:10px 14px;font-weight:700;font-size:15px;cursor:pointer;text-decoration:none;display:inline-block;font-family:inherit}
+  .b.dark{background:#161d1a;color:#fff;border:1px solid var(--line)}
+  .b.red{background:#d33;color:#fff}
+  .b:disabled{opacity:.5}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .tools input[type=search]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--text);font-size:1rem;margin-bottom:12px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px}
+  .chip{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit;font-size:14px}
   .chip.on{background:var(--lime);color:#111;border-color:var(--lime)}
-  .pack{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:18px}
-  .video{position:relative;aspect-ratio:16/9;background:#000}
-  .video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0}
-  .thumb{position:absolute;inset:0;width:100%;height:100%;border:0;cursor:pointer;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
-  .play{width:68px;height:68px;border-radius:50%;background:var(--lime);display:flex;align-items:center;justify-content:center}
-  .play::after{content:"";border-left:22px solid #111;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
-  .body{padding:16px}
-  .tag{display:inline-block;background:var(--lime);color:#111;font-weight:700;font-size:.8rem;border-radius:8px;padding:2px 10px;margin-right:6px}
-  .tag.os{background:#222;color:var(--text);border:1px solid var(--line)}
-  .pack h2{font-size:1.25rem;margin:10px 0 4px}
-  .pack p{color:var(--muted);font-size:.95rem}
-  .links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
-  .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:#111;background:var(--lime);border-radius:14px;padding:13px 16px;font-weight:700}
-  .btn small{font-weight:500;opacity:.75}
-  .btn.alt{background:#1b201d;color:var(--text);border:1px solid var(--line)}
-  .meta{margin-top:10px;font-size:.85rem;color:var(--muted)}
-  .empty{text-align:center;color:var(--muted);padding:40px 10px}
   .sec{margin-bottom:26px;scroll-margin-top:76px}
   .sec>h2.st{display:flex;justify-content:space-between;align-items:center;font-size:1.3rem;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--lime)}
   .sec>h2.st span{font-size:.85rem;font-weight:600;color:var(--muted)}
   .none{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:18px;text-align:center;font-size:.95rem}
+  .pack{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:18px}
+  .gwrap{position:relative}
+  .gal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#000}
+  .gal::-webkit-scrollbar{display:none}
+  .it{flex:0 0 100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;aspect-ratio:16/9;background:#000}
+  .it img,.it video,.it iframe{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:cover}
+  .it video{object-fit:contain}
+  .thumb{position:absolute;inset:0;width:100%;height:100%;border:0;cursor:pointer;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+  .play{width:68px;height:68px;border-radius:50%;background:var(--lime);display:flex;align-items:center;justify-content:center}
+  .play::after{content:"";border-left:22px solid #111;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
+  .cnt{position:absolute;right:10px;bottom:10px;background:#000a;border-radius:10px;padding:3px 10px;font-size:13px;font-weight:700;pointer-events:none}
+  .body{padding:16px}
+  .tag{display:inline-block;background:var(--lime);color:#111;font-weight:700;font-size:.8rem;border-radius:8px;padding:2px 10px;margin-right:6px}
+  .tag.os{background:#222;color:var(--text);border:1px solid var(--line)}
+  .pack h2{font-size:1.25rem;margin:10px 0 4px}
+  .pack p.d{color:var(--muted);font-size:.95rem;white-space:pre-line}
+  .links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:#111;background:var(--lime);border-radius:14px;padding:13px 16px;font-weight:700}
+  .btn small{font-weight:500;opacity:.75}
+  .btn.alt{background:#1b201d;color:var(--text);border:1px solid var(--line)}
+  .btn.apk{background:#3ddc84}
+  .btn.ipa{background:#5ac8fa}
+  .meta{margin-top:12px;font-size:.85rem;color:var(--muted);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .modal{position:fixed;inset:0;background:#000c;display:none;align-items:flex-end;justify-content:center;z-index:50}
+  .modal.open{display:flex}
+  .sheet{background:#0b100e;border:1px solid var(--line);border-radius:22px 22px 0 0;width:100%;max-width:600px;max-height:92vh;overflow:auto;padding:18px}
+  .sheet h2{margin-bottom:6px}
+  .sheet h3{margin:20px 0 4px;font-size:1.05rem;color:var(--lime)}
+  .sheet label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  .sheet input:not([type=checkbox]),.sheet select,.sheet textarea{width:100%;background:var(--card);color:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+  .sheet textarea{min-height:80px}
+  .sheet input[type=file]{padding:10px}
+  .lrow{display:grid;grid-template-columns:120px 1fr 40px;gap:6px;margin-bottom:6px}
+  .lrow button{background:#2a1111;border:1px solid #5a2222;color:#f66;border-radius:12px;font-weight:700;font-size:18px}
+  .hint{color:var(--muted);font-size:12.5px;margin-top:4px}
+  .own{display:flex!important;gap:10px;align-items:flex-start;color:#fff!important;font-size:14px!important;margin-top:16px!important}
+  .own input{width:auto!important;margin-top:3px;flex:0 0 auto}
+  .hidden{display:none!important}
+  .prog{margin-top:10px;font-size:14px;color:var(--lime)}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;padding:12px 18px;border-radius:12px;z-index:99;display:none;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
 
 <header>
-  <a class="back" href="index.html">← Ana sayfa</a>
+  <a class="b dark" href="index.html">← Ana sayfa</a>
   <h1>Toplu Modlar</h1>
+  <div class="sp"></div>
+  <button class="b" id="btnAdd" onclick="openAdd()">+ Paket Ekle</button>
 </header>
 
 <main>
-  <div class="tools">
-    <input id="q" type="search" placeholder="Paket ara… (Örn: traktör, FS26)">
-  </div>
+  <div class="tools"><input id="q" type="search" placeholder="Paket ara… (Örn: traktör, FS26)"></div>
   <div class="chips" id="chips"></div>
-  <div id="list"></div>
+  <div id="list"><div class="empty">Yükleniyor…</div></div>
 </main>
 
+<!-- Paket ekle -->
+<div class="modal" id="mAdd" onclick="if(event.target===this)closeAdd()">
+  <div class="sheet">
+    <h2>📦 Toplu Mod Paketi Ekle</h2>
+
+    <label>Paket adı *</label><input id="fTitle" maxlength="80" placeholder="Örn: TÜMOSAN 8000 serisi paket">
+    <label>Oyun *</label><select id="fGame"></select>
+    <label>Platform *</label>
+    <select id="fPlat" onchange="syncPlat()">
+      <option>Android</option>
+      <option>iOS</option>
+      <option>PC</option>
+      <option>Android + iOS</option>
+      <option>Android + PC</option>
+    </select>
+    <label>Açıklama</label><textarea id="fDesc" placeholder="Pakette neler var, nasıl kurulur…"></textarea>
+
+    <h3>🎬 Tanıtım (video ve/veya fotoğraf)</h3>
+    <label>Video linki (YouTube veya .mp4 linki)</label>
+    <input id="fVideo" placeholder="https://youtu.be/...">
+    <label>veya video dosyası yükle</label>
+    <input id="fVideoFile" type="file" accept="video/*">
+    <label>Fotoğraflar (en fazla 6)</label>
+    <input id="fImgs" type="file" accept="image/*" multiple>
+    <div class="hint">Hem video hem fotoğraf ekleyebilirsin, ikisi de olmak zorunda değil.</div>
+
+    <h3>🔗 İndirme linkleri</h3>
+    <div id="lrows"></div>
+    <button class="b dark" type="button" onclick="addRow()">+ Link ekle</button>
+    <div class="hint">İstediğin kadar Mediafire, Drive, Mega linki ekleyebilirsin.</div>
+
+    <h3>📁 Direkt dosya yükle (en fazla 50 MB)</h3>
+    <div id="wApk"><label>🤖 APK dosyası</label><input id="fApk" type="file" accept=".apk,.zip,.rar,.7z"></div>
+    <div id="wIpa" class="hidden"><label>🍎 IPA dosyası</label><input id="fIpa" type="file" accept=".ipa,.zip"></div>
+    <div class="hint">Büyük paketler için yukarıdan Mediafire/Drive linki ekle.</div>
+
+    <label class="own"><input type="checkbox" id="fOwn"><span>Bu modları kendim yaptım veya paylaşma iznim var. Başkasına ait modu izinsiz eklemeyeceğim. *</span></label>
+    <button class="b" id="saveBtn" style="width:100%;margin-top:16px" onclick="savePack()">Kaydet</button>
+    <div class="prog" id="prog"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
 <script>
-/* =====================================================
-   YENİ PAKET EKLEMEK İÇİN: aşağıdaki listeye yeni bir
-   { ... } bloğu kopyala-yapıştır ve alanları doldur.
-
-   game   : "FS26", "FS25", "FS23", "FS22", "FS20", "FS19", "FS18", "FS16", "FS14", "FS11"
-   platform: "Android", "iOS" veya "Android + iOS"
-   video  : YouTube linki (watch, youtu.be veya shorts olur)
-            ya da kendi .mp4 linkin. Yoksa boş bırak: ""
-   links  : istediğin kadar indirme linki ekleyebilirsin
-   ===================================================== */
-const PACKS = [
-  {
-    title: "TÜMOSAN 8000 serisi paket",
-    game: "FS26",
-    platform: "Android",
-    desc: "Klasik Tümosan modları tek pakette. Kurulum videosu yukarıda.",
-    date: "2026-12-21",
-    video: "https://www.youtube.com/watch?v=VIDEO_ID",
-    links: [
-      { label: "İndir (Google Drive)", url: "https://drive.google.com/", note: "ZIP" },
-      { label: "Yedek link (Mediafire)", url: "https://www.mediafire.com/", note: "ZIP" }
-    ]
-  }
-];
-
-/* ---------- Aşağısına dokunmana gerek yok ---------- */
-/* Bölüm sırası. Yeni oyun eklemek için buraya yaz, örn: "FS17" */
+const SUPABASE_URL = "https://fhjvkdzlepjjfbiryped.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_amNuze7KyBJU9RV4ySycWA_4MowzHo-";
+const ADMIN_EMAIL = "muzafferson365@gmail.com";
+const BUCKET = "toplu";
+const MAX_MB = 50;
 const GAMES = ["FS26","FS25","FS23","FS22","FS20","FS19","FS18","FS16","FS14","FS11"];
+const LINK_TYPES = ["Mediafire","Google Drive","Mega","Diğer link"];
 
-const $ = s => document.querySelector(s);
-let activeGame = "Tümü";
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $ = id => document.getElementById(id);
+let user = null, isAdmin = false, packs = [], activeGame = "Tümü", userName = "";
 
-function ytId(u){
-  const m = u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
-  return m ? m[1] : null;
-}
-function esc(t){return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function safeUrl(u){return /^https?:\/\//i.test(u) ? u : "#"}
-function norm(g){return String(g||"").replace(/\s+/g,"").toUpperCase()}
+const esc = t => String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const okUrl = u => /^https?:\/\//i.test(u||"");
+const norm = g => String(g||"").replace(/\s+/g,"").toUpperCase();
+const ytId = u => { const m=(u||"").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/); return m?m[1]:null; };
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display="none",3200)}
+function mb(n){return n?(n/1048576).toFixed(1)+" MB":""}
 
-function allGames(){
-  const extra = [...new Set(PACKS.map(p=>norm(p.game)))].filter(g=>!GAMES.includes(g));
-  return [...GAMES, ...extra];
-}
-
-function renderChips(){
-  const games = ["Tümü", ...allGames()];
-  $("#chips").innerHTML = games.map(g =>
-    `<button class="chip ${g===activeGame?"on":""}" data-g="${esc(g)}">${g==="Tümü"?"Tümü":esc(g)+" toplu mod"}</button>`).join("");
-  $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
-    activeGame=b.dataset.g;renderChips();renderList();
-    window.scrollTo({top:0,behavior:"smooth"});
-  });
-}
-
-function videoHtml(p){
-  if(!p.video) return "";
-  const id = ytId(p.video);
-  if(id){
-    return `<div class="video" data-id="${id}">
-      <button class="thumb" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="Videoyu oynat"><span class="play"></span></button></div>`;
+/* ---------- Oturum ---------- */
+async function initAuth(){
+  const {data}=await sb.auth.getSession();
+  user=data.session?data.session.user:null;
+  isAdmin=!!user && user.email===ADMIN_EMAIL;
+  if(user){
+    try{
+      const {data:p}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
+      userName=(p&&(p.username||p.name||p.display_name||p.user_name))||"";
+    }catch(e){}
+    if(!userName) userName=(user.email||"üye").split("@")[0];
   }
-  return `<div class="video"><video controls preload="metadata" src="${esc(safeUrl(p.video))}"></video></div>`;
 }
 
+/* ---------- Liste ---------- */
+async function loadPacks(){
+  const {data,error}=await sb.from("toplu_paketler").select("*").order("created_at",{ascending:false});
+  if(error){
+    $("list").innerHTML=`<div class="empty">Paketler yüklenemedi.<br><small>${esc(error.message)}</small></div>`;
+    return;
+  }
+  packs=data||[];
+  renderChips();renderList();
+}
+function allGames(){
+  const extra=[...new Set(packs.map(p=>norm(p.game)))].filter(g=>!GAMES.includes(g));
+  return [...GAMES,...extra];
+}
+function renderChips(){
+  $("chips").innerHTML=["Tümü",...allGames()].map(g=>
+    `<button class="chip ${g===activeGame?"on":""}" data-g="${esc(g)}">${g==="Tümü"?"Tümü":esc(g)+" toplu mod"}</button>`).join("");
+  $("chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{activeGame=b.dataset.g;renderChips();renderList();window.scrollTo({top:0,behavior:"smooth"})});
+}
+function mediaHtml(p){
+  const items=[];
+  if(p.video_url){
+    const id=ytId(p.video_url);
+    if(id) items.push(`<div class="it" data-yt="${id}"><button class="thumb" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="Videoyu oynat"><span class="play"></span></button></div>`);
+    else if(okUrl(p.video_url)) items.push(`<div class="it"><video controls preload="metadata" playsinline src="${esc(p.video_url)}"></video></div>`);
+  }
+  (p.images||[]).filter(okUrl).forEach(u=>items.push(`<div class="it"><img loading="lazy" src="${esc(u)}" alt=""></div>`));
+  if(!items.length) return "";
+  return `<div class="gwrap"><div class="gal" data-n="${items.length}">${items.join("")}</div>${items.length>1?`<div class="cnt">1/${items.length}</div>`:""}</div>`;
+}
 function packHtml(p){
-  return `
-    <article class="pack">
-      ${videoHtml(p)}
-      <div class="body">
-        <span class="tag">${esc(norm(p.game))}</span><span class="tag os">${esc(p.platform)}</span>
-        <h2>${esc(p.title)}</h2>
-        <p>${esc(p.desc)}</p>
-        <div class="links">
-          ${(p.links||[]).map((l,k)=>`<a class="btn ${k?"alt":""}" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer"><span>⬇ ${esc(l.label)}</span><small>${esc(l.note||"")}</small></a>`).join("")}
-        </div>
-        ${p.date?`<div class="meta">Eklenme: ${esc(new Date(p.date).toLocaleDateString("tr-TR"))}</div>`:""}
-      </div>
-    </article>`;
+  const links=(p.links||[]).filter(l=>okUrl(l.url));
+  const btns=[];
+  if(okUrl(p.apk_url)) btns.push(`<a class="btn apk" href="${esc(p.apk_url)}" target="_blank" rel="noopener"><span>🤖 APK indir</span><small>${esc(p.apk_name||"")} ${mb(p.apk_size)}</small></a>`);
+  if(okUrl(p.ipa_url)) btns.push(`<a class="btn ipa" href="${esc(p.ipa_url)}" target="_blank" rel="noopener"><span>🍎 IPA indir</span><small>${esc(p.ipa_name||"")} ${mb(p.ipa_size)}</small></a>`);
+  links.forEach((l,k)=>btns.push(`<a class="btn ${k||btns.length?"alt":""}" href="${esc(l.url)}" target="_blank" rel="noopener noreferrer"><span>⬇ ${esc(l.label||"İndir")}</span></a>`));
+  const can=user&&(isAdmin||p.user_id===user.id);
+  return `<article class="pack">${mediaHtml(p)}
+    <div class="body">
+      <span class="tag">${esc(norm(p.game))}</span><span class="tag os">${esc(p.platform)}</span>
+      <h2>${esc(p.title)}</h2>
+      ${p.description?`<p class="d">${esc(p.description)}</p>`:""}
+      ${btns.length?`<div class="links">${btns.join("")}</div>`:""}
+      <div class="meta"><span>${esc(p.user_name||"")} · ${new Date(p.created_at).toLocaleDateString("tr-TR")}</span>
+      ${can?`<button class="b red" style="padding:6px 12px;font-size:13px" data-del="${p.id}">Sil</button>`:""}</div>
+    </div></article>`;
 }
-
 function renderList(){
-  const q = $("#q").value.trim().toLowerCase();
-  const games = allGames().filter(g => activeGame==="Tümü" || g===activeGame);
-  let html = "", found = 0;
-  games.forEach(g=>{
-    const items = PACKS
-      .filter(p => norm(p.game)===g)
-      .filter(p => !q || (p.title+" "+p.desc+" "+p.game).toLowerCase().includes(q))
-      .sort((a,b)=>(b.date||"").localeCompare(a.date||""));
-    if(q && !items.length) return;
+  const q=$("q").value.trim().toLowerCase();
+  let html="",found=0;
+  allGames().filter(g=>activeGame==="Tümü"||g===activeGame).forEach(g=>{
+    const items=packs.filter(p=>norm(p.game)===g).filter(p=>!q||(p.title+" "+(p.description||"")+" "+p.game).toLowerCase().includes(q));
+    if(q&&!items.length)return;
     found++;
-    html += `<section class="sec" id="${g}">
-      <h2 class="st">${esc(g)} toplu mod <span>${items.length} paket</span></h2>
-      ${items.length ? items.map(packHtml).join("") : `<div class="none">Bu bölüme henüz paket eklenmedi.</div>`}
-    </section>`;
+    html+=`<section class="sec" id="${g}"><h2 class="st">${esc(g)} toplu mod <span>${items.length} paket</span></h2>
+      ${items.length?items.map(packHtml).join(""):`<div class="none">Bu bölüme henüz paket eklenmedi.</div>`}</section>`;
   });
-  $("#list").innerHTML = found ? html : `<div class="empty">Bu aramaya uygun paket yok.</div>`;
-  document.querySelectorAll(".video[data-id] .thumb").forEach(t=>{
-    t.onclick=()=>{
-      const box=t.parentElement;
-      box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
-    };
-  });
+  $("list").innerHTML=found?html:`<div class="empty">Bu aramaya uygun paket yok.</div>`;
+}
+$("q").addEventListener("input",renderList);
+
+document.addEventListener("click",async e=>{
+  const th=e.target.closest(".it[data-yt] .thumb");
+  if(th){const box=th.parentElement;box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;return}
+  const del=e.target.closest("[data-del]");
+  if(del){
+    if(!confirm("Bu paket silinsin mi?"))return;
+    const {error}=await sb.from("toplu_paketler").delete().eq("id",del.dataset.del);
+    if(error){toast("Silinemedi: "+error.message);return}
+    toast("Paket silindi");loadPacks();
+  }
+});
+document.addEventListener("scroll",e=>{
+  const g=e.target;
+  if(g&&g.classList&&g.classList.contains("gal")){
+    const c=g.parentElement.querySelector(".cnt");
+    if(c)c.textContent=(Math.round(g.scrollLeft/g.clientWidth)+1)+"/"+g.dataset.n;
+  }
+},true);
+
+/* ---------- Form ---------- */
+$("fGame").innerHTML=GAMES.map(g=>`<option>${g}</option>`).join("");
+function addRow(type,url){
+  const d=document.createElement("div");d.className="lrow";
+  d.innerHTML=`<select>${LINK_TYPES.map(t=>`<option ${t===type?"selected":""}>${t}</option>`).join("")}</select><input placeholder="https://..." value="${esc(url||"")}"><button type="button" aria-label="Sil">×</button>`;
+  d.querySelector("button").onclick=()=>d.remove();
+  $("lrows").appendChild(d);
+}
+function syncPlat(){
+  const p=$("fPlat").value;
+  $("wApk").classList.toggle("hidden",!p.includes("Android"));
+  $("wIpa").classList.toggle("hidden",!p.includes("iOS"));
+}
+function openAdd(){
+  if(!user){toast("Paket eklemek için ana sayfadan giriş yapmalısın");setTimeout(()=>location.href="index.html",1800);return}
+  if(!$("lrows").children.length){addRow("Mediafire");addRow("Google Drive")}
+  syncPlat();$("mAdd").classList.add("open");
+}
+function closeAdd(){$("mAdd").classList.remove("open")}
+
+function safeName(n){return n.replace(/[^\w.\-]+/g,"_").slice(-80)}
+async function upload(file,label){
+  if(file.size>MAX_MB*1048576) throw new Error(`${file.name} ${MAX_MB} MB'dan büyük. Mediafire/Drive linki kullan.`);
+  $("prog").textContent="Yükleniyor: "+label+"…";
+  const path=`${user.id}/${Date.now()}-${safeName(file.name)}`;
+  const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream"});
+  if(error) throw new Error(label+": "+error.message);
+  return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
 
-$("#q").addEventListener("input", renderList);
-renderChips(); renderList();
+async function savePack(){
+  const title=$("fTitle").value.trim();
+  if(!title){toast("Paket adı yaz");return}
+  if(!$("fOwn").checked){toast("Paylaşma iznini onaylamalısın");return}
+  const plat=$("fPlat").value;
+  const links=[...$("lrows").children].map(r=>({label:r.querySelector("select").value,url:r.querySelector("input").value.trim()})).filter(l=>l.url);
+  if(links.some(l=>!okUrl(l.url))){toast("Linkler https:// ile başlamalı");return}
+  const vurl=$("fVideo").value.trim();
+  if(vurl&&!okUrl(vurl)){toast("Video linki https:// ile başlamalı");return}
+  const imgs=[...$("fImgs").files];
+  if(imgs.length>6){toast("En fazla 6 fotoğraf");return}
+  const apk=plat.includes("Android")?$("fApk").files[0]:null;
+  const ipa=plat.includes("iOS")?$("fIpa").files[0]:null;
+  const vf=$("fVideoFile").files[0];
+  if(!links.length&&!apk&&!ipa){toast("En az bir indirme linki veya dosya ekle");return}
+
+  $("saveBtn").disabled=true;
+  try{
+    let video_url=vurl||null;
+    if(vf) video_url=await upload(vf,"video");
+    const images=[];
+    for(let i=0;i<imgs.length;i++) images.push(await upload(imgs[i],`fotoğraf ${i+1}/${imgs.length}`));
+    const row={
+      user_id:user.id,user_name:userName,title,game:$("fGame").value,platform:plat,
+      description:$("fDesc").value.trim()||null,video_url,images,links
+    };
+    if(apk){row.apk_url=await upload(apk,"APK");row.apk_name=apk.name;row.apk_size=apk.size}
+    if(ipa){row.ipa_url=await upload(ipa,"IPA");row.ipa_name=ipa.name;row.ipa_size=ipa.size}
+    $("prog").textContent="Kaydediliyor…";
+    const {error}=await sb.from("toplu_paketler").insert(row);
+    if(error) throw new Error(error.message);
+    toast("Paket eklendi ✅");
+    closeAdd();
+    ["fTitle","fDesc","fVideo"].forEach(i=>$(i).value="");
+    ["fVideoFile","fImgs","fApk","fIpa"].forEach(i=>$(i).value="");
+    $("fOwn").checked=false;$("lrows").innerHTML="";
+    activeGame=norm(row.game);
+    await loadPacks();
+    setTimeout(()=>{const s=$(norm(row.game));if(s)s.scrollIntoView({behavior:"smooth"})},100);
+  }catch(err){
+    toast(err.message||"Kaydedilemedi");
+  }finally{
+    $("saveBtn").disabled=false;$("prog").textContent="";
+  }
+}
+
+(async()=>{await initAuth();await loadPacks()})();
 </script>
 </body>
 </html>
