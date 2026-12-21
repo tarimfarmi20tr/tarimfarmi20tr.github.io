@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Toplu Modlar | Modhub-tarimfarmi20tr</title>
+<style>
+  :root{
+    --bg:#000; --card:#111513; --line:#2a2f2c; --text:#fff; --muted:#a8b0aa;
+    --lime:#7ed100; --lime-d:#5ea000; --green:#2e7d32;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding-bottom:40px}
+  header{display:flex;align-items:center;gap:12px;padding:14px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+  header a.back{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-weight:600}
+  header h1{font-size:1.2rem}
+  main{max-width:760px;margin:0 auto;padding:16px}
+  .tools{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+  .tools input{flex:1;min-width:180px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--text);font-size:1rem}
+  .tools input:focus,.btn:focus-visible,summary:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:16px}
+  .chip{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:8px 16px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--lime);color:#111;border-color:var(--lime)}
+  .pack{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;margin-bottom:18px}
+  .video{position:relative;aspect-ratio:16/9;background:#000}
+  .video iframe,.video video{position:absolute;inset:0;width:100%;height:100%;border:0}
+  .thumb{position:absolute;inset:0;width:100%;height:100%;border:0;cursor:pointer;background:#000 center/cover no-repeat;display:flex;align-items:center;justify-content:center}
+  .play{width:68px;height:68px;border-radius:50%;background:var(--lime);display:flex;align-items:center;justify-content:center}
+  .play::after{content:"";border-left:22px solid #111;border-top:13px solid transparent;border-bottom:13px solid transparent;margin-left:6px}
+  .body{padding:16px}
+  .tag{display:inline-block;background:var(--lime);color:#111;font-weight:700;font-size:.8rem;border-radius:8px;padding:2px 10px;margin-right:6px}
+  .tag.os{background:#222;color:var(--text);border:1px solid var(--line)}
+  .pack h2{font-size:1.25rem;margin:10px 0 4px}
+  .pack p{color:var(--muted);font-size:.95rem}
+  .links{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+  .btn{display:flex;justify-content:space-between;align-items:center;gap:10px;text-decoration:none;color:#111;background:var(--lime);border-radius:14px;padding:13px 16px;font-weight:700}
+  .btn small{font-weight:500;opacity:.75}
+  .btn.alt{background:#1b201d;color:var(--text);border:1px solid var(--line)}
+  .meta{margin-top:10px;font-size:.85rem;color:var(--muted)}
+  .empty{text-align:center;color:var(--muted);padding:40px 10px}
+  .sec{margin-bottom:26px;scroll-margin-top:76px}
+  .sec>h2.st{display:flex;justify-content:space-between;align-items:center;font-size:1.3rem;margin-bottom:12px;padding-bottom:8px;border-bottom:2px solid var(--lime)}
+  .sec>h2.st span{font-size:.85rem;font-weight:600;color:var(--muted)}
+  .none{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:18px;text-align:center;font-size:.95rem}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="back" href="index.html">← Ana sayfa</a>
+  <h1>Toplu Modlar</h1>
+</header>
+
+<main>
+  <div class="tools">
+    <input id="q" type="search" placeholder="Paket ara… (Örn: traktör, FS26)">
+  </div>
+  <div class="chips" id="chips"></div>
+  <div id="list"></div>
+</main>
+
+<script>
+/* =====================================================
+   YENİ PAKET EKLEMEK İÇİN: aşağıdaki listeye yeni bir
+   { ... } bloğu kopyala-yapıştır ve alanları doldur.
+
+   game   : "FS26", "FS25", "FS23", "FS22", "FS20", "FS19", "FS18", "FS16", "FS14", "FS11"
+   platform: "Android", "iOS" veya "Android + iOS"
+   video  : YouTube linki (watch, youtu.be veya shorts olur)
+            ya da kendi .mp4 linkin. Yoksa boş bırak: ""
+   links  : istediğin kadar indirme linki ekleyebilirsin
+   ===================================================== */
+const PACKS = [
+  {
+    title: "TÜMOSAN 8000 serisi paket",
+    game: "FS26",
+    platform: "Android",
+    desc: "Klasik Tümosan modları tek pakette. Kurulum videosu yukarıda.",
+    date: "2026-12-21",
+    video: "https://www.youtube.com/watch?v=VIDEO_ID",
+    links: [
+      { label: "İndir (Google Drive)", url: "https://drive.google.com/", note: "ZIP" },
+      { label: "Yedek link (Mediafire)", url: "https://www.mediafire.com/", note: "ZIP" }
+    ]
+  }
+];
+
+/* ---------- Aşağısına dokunmana gerek yok ---------- */
+/* Bölüm sırası. Yeni oyun eklemek için buraya yaz, örn: "FS17" */
+const GAMES = ["FS26","FS25","FS23","FS22","FS20","FS19","FS18","FS16","FS14","FS11"];
+
+const $ = s => document.querySelector(s);
+let activeGame = "Tümü";
+
+function ytId(u){
+  const m = u.match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/);
+  return m ? m[1] : null;
+}
+function esc(t){return String(t??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function safeUrl(u){return /^https?:\/\//i.test(u) ? u : "#"}
+function norm(g){return String(g||"").replace(/\s+/g,"").toUpperCase()}
+
+function allGames(){
+  const extra = [...new Set(PACKS.map(p=>norm(p.game)))].filter(g=>!GAMES.includes(g));
+  return [...GAMES, ...extra];
+}
+
+function renderChips(){
+  const games = ["Tümü", ...allGames()];
+  $("#chips").innerHTML = games.map(g =>
+    `<button class="chip ${g===activeGame?"on":""}" data-g="${esc(g)}">${g==="Tümü"?"Tümü":esc(g)+" toplu mod"}</button>`).join("");
+  $("#chips").querySelectorAll(".chip").forEach(b=>b.onclick=()=>{
+    activeGame=b.dataset.g;renderChips();renderList();
+    window.scrollTo({top:0,behavior:"smooth"});
+  });
+}
+
+function videoHtml(p){
+  if(!p.video) return "";
+  const id = ytId(p.video);
+  if(id){
+    return `<div class="video" data-id="${id}">
+      <button class="thumb" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="Videoyu oynat"><span class="play"></span></button></div>`;
+  }
+  return `<div class="video"><video controls preload="metadata" src="${esc(safeUrl(p.video))}"></video></div>`;
+}
+
+function packHtml(p){
+  return `
+    <article class="pack">
+      ${videoHtml(p)}
+      <div class="body">
+        <span class="tag">${esc(norm(p.game))}</span><span class="tag os">${esc(p.platform)}</span>
+        <h2>${esc(p.title)}</h2>
+        <p>${esc(p.desc)}</p>
+        <div class="links">
+          ${(p.links||[]).map((l,k)=>`<a class="btn ${k?"alt":""}" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer"><span>⬇ ${esc(l.label)}</span><small>${esc(l.note||"")}</small></a>`).join("")}
+        </div>
+        ${p.date?`<div class="meta">Eklenme: ${esc(new Date(p.date).toLocaleDateString("tr-TR"))}</div>`:""}
+      </div>
+    </article>`;
+}
+
+function renderList(){
+  const q = $("#q").value.trim().toLowerCase();
+  const games = allGames().filter(g => activeGame==="Tümü" || g===activeGame);
+  let html = "", found = 0;
+  games.forEach(g=>{
+    const items = PACKS
+      .filter(p => norm(p.game)===g)
+      .filter(p => !q || (p.title+" "+p.desc+" "+p.game).toLowerCase().includes(q))
+      .sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    if(q && !items.length) return;
+    found++;
+    html += `<section class="sec" id="${g}">
+      <h2 class="st">${esc(g)} toplu mod <span>${items.length} paket</span></h2>
+      ${items.length ? items.map(packHtml).join("") : `<div class="none">Bu bölüme henüz paket eklenmedi.</div>`}
+    </section>`;
+  });
+  $("#list").innerHTML = found ? html : `<div class="empty">Bu aramaya uygun paket yok.</div>`;
+  document.querySelectorAll(".video[data-id] .thumb").forEach(t=>{
+    t.onclick=()=>{
+      const box=t.parentElement;
+      box.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${box.dataset.id}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+    };
+  });
+}
+
+$("#q").addEventListener("input", renderList);
+renderChips(); renderList();
+</script>
+</body>
+</html>
