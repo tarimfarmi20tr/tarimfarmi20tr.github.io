@@ -380,13 +380,14 @@ header .menu-liste{left:auto;right:0}
 <div class="modal" id="mUcretli" onclick="if(event.target===this)closeM('mUcretli')">
   <div class="sheet"><h2>💰 Ücretli Modlar</h2><button type="button" class="btn dark" style="width:100%" onclick="openKatalog()">▦ Katalog</button>
     <div id="katAlan" class="hidden">
+      <div id="katSekme"></div>
       <button type="button" class="btn" id="katEkle" style="width:100%;margin-top:10px" onclick="$('katForm').classList.toggle('hidden')">⬆ Yükle</button>
       <div id="katForm" class="hidden">
         <label>Mod adı *</label><input id="kAd">
-        <label>Fiyat *</label><input id="kFiyat" placeholder="Örn: 150 TL">
         <label>YouTube video linki</label><input id="kVideo" placeholder="https://youtu.be/...">
         <label>Fotoğraf</label><input id="kImg" type="file" accept="image/*">
         <label>Mod linki * (sadece sen görürsün)</label><input id="kLink" placeholder="https://...">
+        <label>Fiyat *</label><input id="kFiyat" placeholder="Örn: 150 TL">
         <label>İletişim WhatsApp numarası *</label><input id="kWa" inputmode="tel" value="905427423598">
         <label>Açıklama</label><textarea id="kAcik"></textarea>
         <button type="button" class="btn" id="kBtn" style="width:100%;margin-top:14px" onclick="katKaydet()">Kaydet</button>
@@ -524,24 +525,39 @@ async function loadKat(){
 }
 loadKat();
 function openUcretli(){$("katAlan").classList.add("hidden");openM("mUcretli")}
+let kPlat="",kOyun="";
+const KAT_OYUN=["FS19","FS20","FS22","FS23","FS25","FS26"];
+function katSec(p,o){kPlat=p;kOyun=o;$("katForm").classList.add("hidden");katCiz()}
+function katSekme(){
+  const d=(on,fn,t,n)=>`<button type="button" class="btn ${on?"":"dark"}" onclick="${fn}">${t}<br><small>${n} mod</small></button>`;
+  const say=(p,o)=>kat.filter(m=>m.platform===p&&(!o||m.oyun===o)).length;
+  const sira=(n,h)=>`<div style="display:grid;grid-template-columns:repeat(${n},1fr);gap:8px;margin-top:10px">${h}</div>`;
+  $("katSekme").innerHTML=sira(2,[["Android","🤖 Android APK"],["iOS","🍎 Mobil IPA"]].map(([p,t])=>d(kPlat===p,`katSec('${p}','')`,t,say(p))).join(""))
+    +(kPlat?sira(3,KAT_OYUN.map(o=>d(kOyun===o,`katSec('${kPlat}','${o}')`,o+" Mod",say(kPlat,o))).join("")):"");
+  $("katEkle").classList.toggle("hidden",!(isAdmin&&kOyun));
+  $("katEkle").textContent=`⬆ ${kOyun} ${kPlat==="iOS"?"IPA":"APK"} modu yükle`;
+}
 async function openKatalog(){
+  kPlat="";kOyun="";$("katSekme").innerHTML="";
   $("katAlan").classList.remove("hidden");$("katForm").classList.add("hidden");
-  $("katEkle").classList.toggle("hidden",!isAdmin);
+  $("katEkle").classList.add("hidden");
   $("katListe").innerHTML='<p class="mut">Yükleniyor...</p>';
   await loadKat();katCiz();
 }
 function katCiz(){
+  katSekme();
   if(katHata){$("katListe").innerHTML=`<p class="mut">Katalog yüklenemedi: ${esc(katHata)}</p>`;return}
-  $("katListe").innerHTML=kat.map(m=>{
+  if(!kOyun){$("katListe").innerHTML=`<p class="mut">${kPlat?"Sürüm seç.":"Android APK veya Mobil IPA seç."}</p>`;return}
+  $("katListe").innerHTML=kat.filter(m=>m.platform===kPlat&&m.oyun===kOyun).map(m=>{
     const id=ytId(m.video||""),no=waNo(m.whatsapp);
     const medya=id?`<iframe loading="lazy" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" src="https://www.youtube-nocookie.com/embed/${id}" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>`:"";
     return `<div style="margin-top:14px;border:1px solid #263322;border-radius:14px;padding:12px">
       ${m.gorsel&&okUrl(m.gorsel)?`<img loading="lazy" src="${esc(m.gorsel)}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">`:""}${medya}
       <h3 style="margin:8px 0 4px">${esc(m.ad)}</h3><b style="color:#7ed300">${esc(m.fiyat)}</b>
       ${m.aciklama?`<p>${esc(m.aciklama)}</p>`:""}
-      <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad+" ("+m.fiyat+")")}">WhatsApp’tan satın al</a>
+      <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad+" ("+m.fiyat+")")}">💬 İletişim (WhatsApp)</a>
       ${isAdmin?`${okUrl(katLink[m.id])?`<p class="mut" style="word-break:break-all">🔒 Mod linki: <a style="color:#7ed300" href="${esc(katLink[m.id])}" target="_blank" rel="noopener">${esc(katLink[m.id])}</a></p>`:""}<button type="button" class="btn red" style="width:100%;margin-top:8px" onclick="katSil('${m.id}')">Sil</button>`:""}</div>`;
-  }).join("")||'<p class="mut">Katalogda henüz mod yok.</p>';
+  }).join("")||'<p class="mut">Bu bölümde henüz mod yok.</p>';
 }
 async function katKaydet(){
   const v=i=>$(i).value.trim();
@@ -559,12 +575,12 @@ async function katKaydet(){
       if(up.error)throw up.error;
       gorsel=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
     }
-    const r=await sb.from("katalog").insert({ad,fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:no}).select().single();
+    const r=await sb.from("katalog").insert({platform:kPlat,oyun:kOyun,ad,fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:no}).select().single();
     if(r.error)throw r.error;
     const l=await sb.from("katalog_link").insert({katalog_id:r.data.id,link});
     if(l.error){await sb.from("katalog").delete().eq("id",r.data.id);throw l.error}
     ["kAd","kFiyat","kVideo","kLink","kAcik","kImg"].forEach(i=>$(i).value="");
-    toast("Kataloğa eklendi");await openKatalog();
+    toast("Kataloğa eklendi");$("katForm").classList.add("hidden");await loadKat();katCiz();
   }catch(e){toast("Hata: "+(e.message||e))}
   btn.disabled=false;
 }
