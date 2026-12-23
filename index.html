@@ -238,7 +238,7 @@ header .menu-liste{left:auto;right:0}
   <button class="btn" id="btnLogin" onclick="openLogin()">Giriş Yap</button>
   <button class="btn" id="btnReg" onclick="openReg()">Kayıt Ol</button>
   <button class="btn dark hdrbtn" id="btnMsg" onclick="openInbox()" style="display:none" aria-label="Mesajlar">💬<span class="dot hidden" id="msgBadge"></span></button>
-  <button type="button" class="yuvarlak" aria-label="Ara" onclick="$('q').scrollIntoView({block:'center'});$('q').focus({preventScroll:true})">🔍</button>
+  <button type="button" class="yuvarlak" id="btnBil" onclick="openBil()" style="display:none;position:relative" aria-label="Bildirimler">🔔<span class="dot hidden" id="bilBadge" style="position:absolute;top:-6px;right:-6px"></span></button>
   <div class="menu" id="menu">
     <button type="button" class="menu-ac" id="menuAc" aria-label="Diğer" aria-expanded="false">⋮</button>
     <div class="menu-liste">
@@ -373,6 +373,10 @@ header .menu-liste{left:auto;right:0}
 </div>
 
 <!-- Mesajlar -->
+<div class="modal" id="mBil" onclick="if(event.target===this)closeM('mBil')">
+  <div class="sheet"><h2>🔔 Bildirimler</h2><div id="bilIzin"></div><div id="bilBody"></div></div>
+</div>
+
 <div class="modal" id="mMsg" onclick="if(event.target===this)closeM('mMsg')">
   <div class="sheet">
     <h2 id="msgTitle">💬 Mesajlar</h2>
@@ -678,11 +682,15 @@ function updBadge(){
   const n=user?msgs.filter(m=>m.to_id===user.id&&!m.okundu).length:0;
   const b=$("msgBadge");b.textContent=n>9?"9+":n;b.classList.toggle("hidden",!n);
 }
+let msgUid=null;
 async function loadMsgs(){
   if(!user){msgs=[];updBadge();return}
   const {data,error}=await sb.from("mesajlar").select("*").order("created_at",{ascending:false}).limit(500);
   if(error)return;
+  const yeni=msgUid===user.id?data.filter(m=>m.to_id===user.id&&!m.okundu&&!msgs.some(x=>x.id===m.id)):[];
+  msgUid=user.id;
   msgs=(data||[]).reverse();updBadge();
+  yeni.slice(0,3).forEach(m=>telefonBildir((m.from_name||"Üye")+" sana mesaj gönderdi",m.body,"msg"+m.id));
   if($("mMsg").classList.contains("open"))renderMsg();
 }
 function markRead(uid){
@@ -777,6 +785,8 @@ function applySession(session){
   $("btnLogout").style.display=user?"":"none";
   $("btnAdd").style.display=user?"":"none";
   $("btnMsg").style.display=user?"":"none";
+  $("btnBil").style.display=user?"":"none";
+  loadBil();
   $("btnProfile").style.display=user?"":"none";
   loadMsgs();
   render();
@@ -910,7 +920,55 @@ async function delMod(id){
 
 sb.auth.getSession().then(({data})=>applySession(data.session));
 loadMods();
-setInterval(()=>{if(user)loadMsgs()},45000);
+/* ---- Bildirimler: modlarıma gelen yorumlar + yeni modlar ---- */
+let bil=[],bilUid=null,bilGorulen=null;
+const bilKey=()=>"bilSeen:"+user.id;
+function bilSon(){
+  let v=0;try{v=+localStorage.getItem(bilKey())||0}catch(e){}
+  return v||Date.now()-7*864e5;
+}
+function bilSayi(){
+  const n=user?bil.filter(x=>x.t>bilSon()).length:0,b=$("bilBadge");
+  b.textContent=n>9?"9+":n;b.classList.toggle("hidden",!n);
+}
+async function loadBil(){
+  if(!user){bil=[];bilUid=null;bilGorulen=null;bilSayi();return}
+  const uid=user.id;
+  const [m,y]=await Promise.all([
+    sb.from("mods").select("id,title,author,user_id,created_at").order("created_at",{ascending:false}).limit(1000),
+    sb.from("yorumlar").select("*").order("created_at",{ascending:false}).limit(200)
+  ]);
+  if(!user||user.id!==uid||m.error||y.error)return;
+  const benim=new Map(m.data.filter(x=>x.user_id===uid).map(x=>[x.id,x.title]));
+  bil=[
+    ...y.data.filter(c=>c.user_id!==uid&&benim.has(c.mod_id)).map(c=>({key:"y"+c.id,t:Date.parse(c.created_at),mod:benim.get(c.mod_id),baslik:`${c.author||"Üye"} moduna yorum yaptı`,metin:`${benim.get(c.mod_id)}: ${c.body}`})),
+    ...m.data.filter(x=>x.user_id!==uid).slice(0,20).map(x=>({key:"m"+x.id,t:Date.parse(x.created_at),mod:x.title,baslik:"Yeni mod eklendi",metin:`${x.title} (${x.author||"Üye"})`}))
+  ].sort((a,b)=>b.t-a.t).slice(0,40);
+  if(bilUid===uid)bil.filter(x=>!bilGorulen.has(x.key)).slice(0,3).forEach(x=>telefonBildir(x.baslik,x.metin,x.key));
+  else{bilUid=uid;bilGorulen=new Set()}
+  bil.forEach(x=>bilGorulen.add(x.key));
+  bilSayi();
+}
+async function telefonBildir(baslik,metin,tag){
+  if(!("Notification" in window)||Notification.permission!=="granted")return;
+  try{(await navigator.serviceWorker.ready).showNotification(baslik,{body:metin,icon:"icon-192.png",tag})}catch(e){}
+}
+function openBil(){
+  const son=bilSon(),kutu=$("bilBody");
+  kutu.innerHTML=bil.length?bil.map((x,i)=>`<button type="button" class="btn dark" data-i="${i}" style="display:block;width:100%;text-align:left;margin-top:8px;color:#fff">${x.t>son?"🟢 ":""}<b>${esc(x.baslik)}</b><br><span style="font-weight:400">${esc(x.metin)}</span></button>`).join(""):'<p class="mut">Henüz bildirim yok.</p>';
+  kutu.querySelectorAll("[data-i]").forEach(el=>el.onclick=()=>{
+    closeM("mBil");plat="ALL";tur="ALL";game="ALL";cat="ALL";$("q").value=bil[+el.dataset.i].mod;render();
+    $("list").scrollIntoView({behavior:"smooth"});
+  });
+  $("bilIzin").innerHTML="Notification" in window&&Notification.permission==="default"?'<button type="button" class="btn" style="width:100%" onclick="bilIzinIste()">Telefon bildirimlerini aç</button>':"";
+  try{localStorage.setItem(bilKey(),Date.now())}catch(e){}
+  bilSayi();openM("mBil");
+}
+async function bilIzinIste(){
+  if(await Notification.requestPermission()==="granted")toast("Bildirimler açıldı");
+  $("bilIzin").innerHTML="";
+}
+setInterval(()=>{if(user){loadMsgs();loadBil()}},45000);
 </script>
 <script>
 /* Menü aç / kapat */
