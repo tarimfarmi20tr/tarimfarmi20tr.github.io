@@ -817,6 +817,6 @@ setInterval(()=>{if(user)loadMsgs()},45000);
   b.addEventListener("click",()=>ayarla(!m.classList.contains("acik")));
   m.querySelectorAll("a").forEach(x=>x.addEventListener("click",()=>ayarla(false)));
 })();
-</script>
+<script>fetch('ust-menu.html').then(r=>r.text()).then(t=>document.body.appendChild(document.createRange().createContextualFragment(t)))</script>
 </body>
 </html>
