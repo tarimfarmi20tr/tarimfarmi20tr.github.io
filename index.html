@@ -1214,5 +1214,39 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
   render();
 });
 </script>
+<script>
+/* Geri butonu */
+(function(){
+  var kayit=false, bekle=false;
+  function kontrol(){
+    var aciklar=document.querySelectorAll('.modal.open');
+    aciklar.forEach(function(m){
+      var s=m.querySelector('.sheet');
+      if(!s || s.querySelector(':scope > .geriBtn')) return;
+      var b=document.createElement('button');
+      b.type='button';
+      b.className='btn dark geriBtn';
+      b.textContent='← Geri';
+      b.style.cssText='display:block;width:auto;position:sticky;top:0;z-index:5;margin-bottom:12px';
+      b.onclick=function(){m.classList.remove('open');};
+      s.prepend(b);
+    });
+    if(bekle) return;
+    if(aciklar.length && !kayit){history.pushState({pencere:1},'');kayit=true;}
+    else if(!aciklar.length && kayit){kayit=false;bekle=true;history.back();}
+  }
+  window.addEventListener('popstate',function(){
+    if(bekle){bekle=false;}
+    else if(kayit){
+      kayit=false;
+      var a=document.querySelectorAll('.modal.open');
+      if(a.length) a[a.length-1].classList.remove('open');
+    }
+    kontrol();
+  });
+  new MutationObserver(kontrol).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  kontrol();
+})();
+</script>
 </body>
 </html>
