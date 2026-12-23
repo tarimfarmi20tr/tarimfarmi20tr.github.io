@@ -211,6 +211,11 @@ header #btnLogin,header #btnAdd{flex:0 1 170px;height:40px;border-radius:99px}
 header #btnReg{display:none!important}
 header #btnMsg{width:40px;height:40px;flex:0 0 40px;border-radius:50%;padding:0}
 header .menu-liste{left:auto;right:0}
+#chips,#catChips{display:none}
+.plats{display:block}
+.klasor{display:grid;gap:8px;margin-bottom:8px}
+.klasor.iki{grid-template-columns:1fr 1fr}
+.klasor.uc{grid-template-columns:repeat(3,1fr)}
 #mMenu .liste button{display:block;width:100%;text-align:left;font:700 16px system-ui,sans-serif;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;cursor:pointer}
 </style>
 </head>
@@ -346,7 +351,7 @@ header .menu-liste{left:auto;right:0}
 
 <nav class="alt" id="alt">
   <button type="button" class="on" onclick="altSec(0);scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i>Ana Sayfa</button>
-  <button type="button" onclick="altSec(1);$('catChips').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fa-solid fa-table-cells-large"></i>Kategori</button>
+  <button type="button" onclick="altSec(1);$('plats').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fa-solid fa-table-cells-large"></i>Kategori</button>
   <button type="button" onclick="altSec(2);$('q').focus({preventScroll:true});$('q').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fa-solid fa-magnifying-glass"></i>Ara</button>
   <button type="button" onclick="altSec(3);openM('mMenu')"><i class="fa-solid fa-bars"></i>Menü</button>
   <button type="button" onclick="altSec(4);openProfile()"><i class="fa-regular fa-user"></i>Profil</button>
@@ -388,8 +393,8 @@ const ADMIN_EMAIL = "muzafferson365@gmail.com";
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let mods = [], game = "ALL", isAdmin = false, editId = null;
 const GAMES = ["FS26","FS25","FS23","FS22","FS20"];
-const CATS = ["Küçük Boy Traktör","Orta Boy Traktör","Büyük Boy Traktör","Biçerdöver","Pulluk","Saban","Mibzer","Dorse","Kamyon","Balya","Diğer Ekipmanlar","Harita","Diğer"];
-let user = null, authMode = "login", cat = "ALL", plat = "ALL";
+const CATS = ["Küçük Boy Traktör","Orta Boy Traktör","Büyük Boy Traktör","Biçerdöver","Pulluk","Saban","Mibzer","Dorse","Kamyon","Balya","Diğer Ekipmanlar","Harita","Diğer","Toplu Mod"];
+let user = null, authMode = "login", cat = "ALL", plat = "ALL", tur = "ALL";
 const okUrl = u => /^https?:\/\//i.test(u||"");
 const canEdit = m => isAdmin || (user && m.user_id === user.id);
 
@@ -437,7 +442,7 @@ function slideTo(i,byUser){
   t.scrollTo({left:i*t.clientWidth,behavior:"smooth"});
 }
 function goMod(id){
-  plat="ALL";game="ALL";cat="ALL";$("q").value="";$("marka").value="";$("minPuan").value="0";devam=false;$("btnDevam").classList.remove("on");render();
+  plat="ALL";tur="ALL";game="ALL";cat="ALL";$("q").value="";$("marka").value="";$("minPuan").value="0";devam=false;$("btnDevam").classList.remove("on");render();
   const el=$("mod-"+id);
   if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}
 }
@@ -450,16 +455,22 @@ setInterval(()=>{
 
 /* ---- Platform bölümleri (Android APK / iOS IPA) ---- */
 const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
-function setPlat(p){plat=p;render()}
+/* Klasörler: platform > tekli/toplu > sürüm */
+const turOf=m=>m.category==="Toplu Mod"?"toplu":"tekli";
+function setPlat(p){plat=plat===p?"ALL":p;tur="ALL";game="ALL";render()}
+function setTur(t){tur=tur===t?"ALL":t;game="ALL";render()}
+function setGame(g){game=game===g?"ALL":g;render()}
 function renderPlats(){
-  const nA=mods.filter(m=>hasPlat(m,"android")).length;
-  const nI=mods.filter(m=>hasPlat(m,"ios")).length;
-  const items=[
-    ["ALL","all","📂 Tümü",mods.length+" mod"],
-    ["android","android","🤖 Android","APK · "+nA+" mod"],
-    ["ios","ios","🍎 iOS","IPA · "+nI+" mod"]
-  ];
-  $("plats").innerHTML=items.map(([k,cls,t,sub])=>`<button class="plat ${cls} ${plat===k?"on":""}" onclick="setPlat('${k}')">${t}<small>${sub}</small></button>`).join("");
+  const say=f=>mods.filter(f).length;
+  const btn=(on,fn,t,n)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
+  const sira=(k,h)=>`<div class="klasor ${k}">${h}</div>`;
+  let h=sira("iki",[["android","Android APK"],["ios","iOS IPA"]].map(([k,t])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)))).join(""));
+  if(plat!=="ALL"){
+    const p=m=>hasPlat(m,plat);
+    h+=sira("iki",[["tekli","Tekli Mod"],["toplu","Toplu Mod"]].map(([k,t])=>btn(tur===k,`setTur('${k}')`,t,say(m=>p(m)&&turOf(m)===k))).join(""));
+    if(tur!=="ALL") h+=sira("uc",["FS26","FS25","FS23","FS22","FS20"].map(g=>btn(game===g,`setGame('${g}')`,g,say(m=>p(m)&&turOf(m)===tur&&m.game===g))).join(""));
+  }
+  $("plats").innerHTML=h;
 }
 function platPills(p){
   return (p||"").split("+").map(s=>s.trim()).filter(Boolean).map(s=>{
@@ -503,7 +514,7 @@ function render(){
   renderPlats();renderChips();renderCatChips();renderMarka();
   const marka=$("marka").value,enAz=+$("minPuan").value;
   const q=$("q").value.trim().toLowerCase();
-  let list=mods.filter(m=>(plat==="ALL"||hasPlat(m,plat))&&(game==="ALL"||m.game===game)&&(cat==="ALL"||m.category===cat)&&(!q||(m.title+" "+(m.description||"")+" "+m.category).toLowerCase().includes(q))&&(!marka||markaVar(m,marka))&&(!enAz||stats(m.id).avg>=enAz)&&(!devam||devamMi(m)));
+  let list=mods.filter(m=>(plat==="ALL"||hasPlat(m,plat))&&(tur==="ALL"||turOf(m)===tur)&&(game==="ALL"||m.game===game)&&(cat==="ALL"||m.category===cat)&&(!q||(m.title+" "+(m.description||"")+" "+m.category).toLowerCase().includes(q))&&(!marka||markaVar(m,marka))&&(!enAz||stats(m.id).avg>=enAz)&&(!devam||devamMi(m)));
   if($("sort").value==="dl")list.sort((a,b)=>b.downloads-a.downloads);
   $("count").textContent=list.length+" mod";
   if(!list.length){$("list").innerHTML='<div class="empty">'+(plat==="ios"?"iOS (IPA) bölümünde":plat==="android"?"Android (APK) bölümünde":"")+' '+(mods.length?"Bu filtrelere uyan mod yok.":"Henüz mod eklenmedi.")+'</div>';return}
@@ -751,6 +762,8 @@ function openAdd(){
   ["fTitle","fDesc","fImgUrl","fDl"].forEach(i=>$(i).value="");
   /* hangi platform bölümündeysen formda o seçili gelir */
   $("fPlat").value=plat==="ios"?"iOS":"Android";
+  if(tur==="toplu")$("fCat").value="Toplu Mod";else if($("fCat").value==="Toplu Mod")$("fCat").selectedIndex=0;
+  if(game!=="ALL")$("fGame").value=game;
   $("fImg").value="";$("fFile").value="";$("fHow").value="link";syncHow();kept=[];renderThumbs();$("fOwn").checked=false;openM("mAdd");
 }
 function editMod(id){
