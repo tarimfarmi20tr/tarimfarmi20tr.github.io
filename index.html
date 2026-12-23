@@ -166,7 +166,7 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
 .menu-liste{display:none;position:absolute;left:0;top:46px;flex-direction:column;gap:8px}
 .menu.acik .menu-liste{display:flex}
 .menu-liste a{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;text-decoration:none;background:var(--g);box-shadow:0 2px 8px rgba(0,0,0,.6)}
-.kisayol{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px}
+.kisayol{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:16px}
 .kisayol a{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 2px;color:#fff;text-decoration:none;font-size:11px;font-weight:700;white-space:nowrap}
 .kisayol span{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--g)}
 .kisayol .ig{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
@@ -217,12 +217,12 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
   </select>
 
   <div class="chips" id="chips"></div>
+  <div class="chips" id="catChips"></div>
   <nav class="kisayol">
     <a href="https://www.instagram.com/tarimfarmi20tr.modding" target="_blank" rel="noopener"><span class="ig"><i class="fa-brands fa-instagram"></i></span>Instagram</a>
     <a href="https://youtube.com/@tarimfarmi20tr" target="_blank" rel="noopener"><span class="yt"><i class="fa-brands fa-youtube"></i></span>YouTube</a>
     <a href="toplu-modlar.html"><span>📦</span>Toplu Mod</a>
     <a href="videolar.html"><span>🎬</span>Videolar</a>
-    <a href="uyeler.html"><span>👥</span>Üyeler</a>
   </nav>
   <div class="grid" id="list"></div>
   <footer class="foot">
@@ -386,13 +386,17 @@ function platPills(p){
   }).join(" ");
 }
 
+function setCat(i){cat=i<0?"ALL":CATS[i];render()}
+function renderCatChips(){
+  $("catChips").innerHTML=`<button class="chip ${cat==="ALL"?"on":""}" onclick="setCat(-1)">📂 Tüm türler</button>`+CATS.map((c,i)=>`<button class="chip ${cat===c?"on":""}" onclick="setCat(${i})">${c}</button>`).join("");
+}
 function renderChips(){
   const items=[["ALL","Tüm oyunlar"],...GAMES.map(g=>[g,g])];
   $("chips").innerHTML=items.map(([k,v])=>`<button class="chip ${game===k?"on":""}" onclick="game='${k}';render()">${v}</button>`).join("");
 }
 
 function render(){
-  renderPlats();renderChips();
+  renderPlats();renderChips();renderCatChips();
   const q=$("q").value.trim().toLowerCase();
   let list=mods.filter(m=>(plat==="ALL"||hasPlat(m,plat))&&(game==="ALL"||m.game===game)&&(cat==="ALL"||m.category===cat)&&(!q||(m.title+" "+(m.description||"")+" "+m.category).toLowerCase().includes(q)));
   if($("sort").value==="dl")list.sort((a,b)=>b.downloads-a.downloads);
