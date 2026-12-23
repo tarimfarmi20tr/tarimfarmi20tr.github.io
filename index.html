@@ -171,6 +171,37 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
 .kisayol span{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:19px;background:var(--g)}
 .kisayol .ig{background:linear-gradient(45deg,#f9ce34,#ee2a7b,#6228d7)}
 .kisayol .yt{background:#f00}
+/* ===== Renkli tema + alt menü ===== */
+body{background:#050a05;padding-bottom:120px}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+ radial-gradient(circle at 100% 8%,rgba(46,160,70,.30),transparent 45%),
+ radial-gradient(circle at 0% 38%,rgba(126,211,0,.16),transparent 42%),
+ radial-gradient(circle at 70% 88%,rgba(0,120,190,.26),transparent 42%),
+ radial-gradient(circle at 100% 70%,rgba(200,120,0,.18),transparent 38%),
+ linear-gradient(180deg,#101c06,#061008 50%,#04100c)}
+header{background:#0e1a06;border-bottom-color:#2c4214}
+.search,.plat,.chip,.sel,.card,.kisayol a{background-color:rgba(20,34,18,.72);border-color:#2b3d22}
+.row h2 i{color:#a6c800;font-style:normal;margin-right:10px}
+.hizli{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.hizli a,.hizli button{font:700 15px system-ui,Roboto,sans-serif;color:#fff;text-decoration:none;background:rgba(30,42,30,.75);border:1px solid #35432f;border-radius:999px;padding:12px 18px;cursor:pointer}
+.hizli .on{background:var(--g2);border-color:var(--g)}
+#sort{width:62%;min-width:200px;border-color:#47611f;border-radius:16px}
+.chip{border-radius:999px}
+.chip.on{background:var(--g2);border-color:var(--g);box-shadow:0 0 14px rgba(126,211,0,.45)}
+.filtre{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.filtre label{font-size:13px;font-weight:700;color:var(--mut)}
+.filtre select{margin:6px 0 0;color:#fff}
+.alt{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:600px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);background:rgba(16,28,12,.92);backdrop-filter:blur(12px);border:1px solid #3a5418;border-radius:34px;padding:8px 4px;z-index:20;box-shadow:0 8px 26px rgba(0,0,0,.6)}
+.alt button{position:relative;background:none;border:0;color:#b9c6b4;font:700 12px system-ui,Roboto,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;height:50px;cursor:pointer}
+.alt i{font-size:21px;width:28px;height:28px;display:grid;place-items:center}
+.alt .on{color:#fff}
+.alt .on i{position:absolute;top:-30px;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 50% 20%,#86c51d,#26400c 75%);border:1px solid #7ed300;box-shadow:0 0 22px rgba(126,211,0,.55)}
+.alt .on::after{content:"";position:absolute;bottom:-6px;width:5px;height:5px;border-radius:50%;background:#b6f23a}
+.toast{bottom:104px}
+.liste a{display:block;color:#fff;text-decoration:none;font-weight:700;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px}
+.sheet details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px}
+.sheet summary{font-weight:700;cursor:pointer}
+.sheet details p{color:#cfd8d3;font-size:14px;line-height:1.6;margin-top:8px}
 </style>
 </head>
 <body>
@@ -209,7 +240,14 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
 
   <div class="notice">⚠️ <b>Telif hakkı uyarısı:</b> Bu sitede yalnızca <b>kendi yaptığın</b> veya <b>paylaşma izni olan</b> modları paylaşabilirsin. Başkasına ait modu izinsiz eklemek yasaktır, tespit edilen içerik kaldırılır. Hak sahibiysen ve modunun kaldırılmasını istiyorsan <a href="gizlilik.html">buradan bize ulaş</a>.</div>
 
-  <div class="row"><h2>⭐ Modları keşfet</h2><span class="mut" id="count">0 mod</span></div>
+  <div class="row"><h2><i>★</i>Modları keşfet</h2><span class="mut" id="count">0 mod</span></div>
+
+  <div class="hizli">
+    <button type="button" onclick="haftaninSecimi()">👑 Haftanın Seçimi</button>
+    <button type="button" id="btnDevam" onclick="devamToggle()">🛠️ Devam Eden</button>
+    <a href="toplu-modlar.html">💾 Paketler</a>
+    <button type="button" onclick="openM('mSss')">❓ Yardım / SSS</button>
+  </div>
 
   <select class="sel" id="sort" onchange="render()">
     <option value="new">🆕 En yeni</option>
@@ -218,6 +256,10 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
 
   <div class="chips" id="chips"></div>
   <div class="chips" id="catChips"></div>
+  <div class="filtre">
+    <label>Marka<select class="sel" id="marka" onchange="render()"><option value="">Tüm markalar</option></select></label>
+    <label>En az puan<select class="sel" id="minPuan" onchange="render()"><option value="0">Hepsi</option><option value="3">★ 3 ve üzeri</option><option value="4">★ 4 ve üzeri</option><option value="4.5">★ 4,5 ve üzeri</option></select></label>
+  </div>
   <nav class="kisayol">
     <a href="https://www.instagram.com/tarimfarmi20tr.modding" target="_blank" rel="noopener"><span class="ig"><i class="fa-brands fa-instagram"></i></span>Instagram</a>
     <a href="https://youtube.com/@tarimfarmi20tr" target="_blank" rel="noopener"><span class="yt"><i class="fa-brands fa-youtube"></i></span>YouTube</a>
@@ -292,6 +334,36 @@ header .btn{white-space:nowrap;padding:10px;font-size:14px}
   </div>
 </div>
 
+<nav class="alt" id="alt">
+  <button type="button" class="on" onclick="altSec(0);scrollTo({top:0,behavior:'smooth'})"><i class="fa-solid fa-house"></i>Ana Sayfa</button>
+  <button type="button" onclick="altSec(1);$('catChips').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fa-solid fa-table-cells-large"></i>Kategori</button>
+  <button type="button" onclick="altSec(2);$('q').focus({preventScroll:true});$('q').scrollIntoView({behavior:'smooth',block:'center'})"><i class="fa-solid fa-magnifying-glass"></i>Ara</button>
+  <button type="button" onclick="altSec(3);openM('mMenu')"><i class="fa-solid fa-bars"></i>Menü</button>
+  <button type="button" onclick="altSec(4);openProfile()"><i class="fa-regular fa-user"></i>Profil</button>
+</nav>
+
+<div class="modal" id="mMenu" onclick="if(event.target===this)closeM('mMenu')">
+  <div class="sheet liste">
+    <h2>☰ Menü</h2>
+    <a href="uyeler.html">👥 Üyeler</a>
+    <a href="videolar.html">🎬 Videolar</a>
+    <a href="toplu-modlar.html">📦 Toplu Modlar</a>
+    <a href="gizlilik.html">🔒 Gizlilik Politikası</a>
+    <a href="hizmet-sartlari.html">📄 Hizmet Şartları</a>
+    <a href="iletisim.html">✉ İletişim</a>
+  </div>
+</div>
+
+<div class="modal" id="mSss" onclick="if(event.target===this)closeM('mSss')">
+  <div class="sheet">
+    <h2>❓ Yardım / SSS</h2>
+    <details><summary>Modu nasıl indiririm?</summary><p>Modun altındaki "İndir" düğmesine bas. İndirme linki yeni sekmede açılır.</p></details>
+    <details><summary>Nasıl mod eklerim?</summary><p>Giriş yap, üstteki "+ Mod Ekle" düğmesine bas ve formu doldur. Yalnızca kendi yaptığın veya paylaşma iznin olan modları ekle.</p></details>
+    <details><summary>Modum "Devam Eden" listesinde nasıl görünür?</summary><p>Mod adına veya açıklamasına "yapım aşamasında" ya da "devam ediyor" yaz.</p></details>
+    <details><summary>Telif hakkı bildirimi nasıl yapılır?</summary><p><a href="iletisim.html" style="color:var(--g)">İletişim</a> sayfasından bize ulaş.</p></details>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script>
@@ -353,7 +425,7 @@ function slideTo(i,byUser){
   t.scrollTo({left:i*t.clientWidth,behavior:"smooth"});
 }
 function goMod(id){
-  plat="ALL";game="ALL";cat="ALL";$("q").value="";render();
+  plat="ALL";game="ALL";cat="ALL";$("q").value="";$("marka").value="";$("minPuan").value="0";devam=false;$("btnDevam").classList.remove("on");render();
   const el=$("mod-"+id);
   if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}
 }
@@ -395,13 +467,34 @@ function renderChips(){
   $("chips").innerHTML=items.map(([k,v])=>`<button class="chip ${game===k?"on":""}" onclick="game='${k}';render()">${v}</button>`).join("");
 }
 
+/* ---- Marka, puan, devam eden, haftanın seçimi, alt menü ---- */
+const MARKALAR=["New Holland","John Deere","Massey Ferguson","Case IH","Deutz","Fendt","Claas","Valtra","Steyr","Zetor","Tümosan","Erkunt","Başak","Hattat","Fiat","Ford","Ursus","Belarus","Kubota","Same","Landini","McCormick","MAN","Mercedes","Scania","Volvo"];
+const duz=s=>(s||"").toLocaleLowerCase("tr").replace(/ı/g,"i");
+const markaVar=(m,b)=>new RegExp("(^|[^a-z0-9çğöşü])"+duz(b)+"($|[^a-z0-9çğöşü])").test(duz(m.title));
+const devamMi=m=>/yapim aşamasinda|devam ed/.test(duz(m.title+" "+(m.description||"")));
+let devam=false;
+function renderMarka(){
+  const s=$("marka"),v=s.value;
+  s.innerHTML='<option value="">Tüm markalar</option>'+MARKALAR.filter(b=>mods.some(m=>markaVar(m,b))).map(b=>`<option>${b}</option>`).join("");
+  s.value=v;
+}
+function devamToggle(){devam=!devam;$("btnDevam").classList.toggle("on",devam);render()}
+function haftaninSecimi(){
+  const hafta=mods.filter(m=>Date.now()-new Date(m.created_at)<7*864e5);
+  const a=(hafta.length?hafta:[...mods]).sort((x,y)=>stats(y.id).avg-stats(x.id).avg||y.downloads-x.downloads);
+  if(!a.length){toast("Henüz mod yok");return}
+  goMod(a[0].id);
+}
+function altSec(i){[...$("alt").children].forEach((b,k)=>b.classList.toggle("on",k===i))}
+
 function render(){
-  renderPlats();renderChips();renderCatChips();
+  renderPlats();renderChips();renderCatChips();renderMarka();
+  const marka=$("marka").value,enAz=+$("minPuan").value;
   const q=$("q").value.trim().toLowerCase();
-  let list=mods.filter(m=>(plat==="ALL"||hasPlat(m,plat))&&(game==="ALL"||m.game===game)&&(cat==="ALL"||m.category===cat)&&(!q||(m.title+" "+(m.description||"")+" "+m.category).toLowerCase().includes(q)));
+  let list=mods.filter(m=>(plat==="ALL"||hasPlat(m,plat))&&(game==="ALL"||m.game===game)&&(cat==="ALL"||m.category===cat)&&(!q||(m.title+" "+(m.description||"")+" "+m.category).toLowerCase().includes(q))&&(!marka||markaVar(m,marka))&&(!enAz||stats(m.id).avg>=enAz)&&(!devam||devamMi(m)));
   if($("sort").value==="dl")list.sort((a,b)=>b.downloads-a.downloads);
   $("count").textContent=list.length+" mod";
-  if(!list.length){$("list").innerHTML='<div class="empty">'+(plat==="ios"?"iOS (IPA) bölümünde":plat==="android"?"Android (APK) bölümünde":"")+' Henüz mod eklenmedi.</div>';return}
+  if(!list.length){$("list").innerHTML='<div class="empty">'+(plat==="ios"?"iOS (IPA) bölümünde":plat==="android"?"Android (APK) bölümünde":"")+' '+(mods.length?"Bu filtrelere uyan mod yok.":"Henüz mod eklenmedi.")+'</div>';return}
   $("list").innerHTML=list.map(m=>`
     <div class="card" id="mod-${m.id}">
       ${gallery(m.image_url)}
