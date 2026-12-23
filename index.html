@@ -1247,6 +1247,30 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
   new MutationObserver(kontrol).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   kontrol();
 })();
+<script>
+(function () {
+  let deneme = 0;
+  const zamanlayici = setInterval(function () {
+    const kutular = [...document.querySelectorAll('div, section, nav, a, button')];
+
+    const ucretli = kutular.find(e =>
+      e.textContent.includes('Ücretli Modlar') &&
+      e.textContent.trim().length < 40);
+
+    const sosyal = kutular.find(e =>
+      ['Instagram', 'YouTube', 'Toplu Mod', 'Videolar']
+        .every(y => e.textContent.includes(y)) &&
+      e.textContent.replace(/\s+/g, ' ').trim().length < 80);
+
+    if (ucretli && sosyal) {
+      ucretli.after(sosyal);
+      sosyal.style.gridColumn = '1 / -1';
+      sosyal.style.marginTop = '12px';
+      clearInterval(zamanlayici);
+    }
+    if (++deneme > 20) clearInterval(zamanlayici);
+  }, 300);
+})();
 </script>
 </body>
 </html>
