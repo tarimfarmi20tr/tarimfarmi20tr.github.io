@@ -252,6 +252,7 @@ header .menu-liste{left:auto;right:0}
   </div>
 
   <div class="plats" id="plats"></div>
+  <div class="grid" id="list" style="margin-bottom:16px;scroll-margin-top:80px"></div>
 
   <div class="notice">⚠️ <b>Telif hakkı uyarısı:</b> Bu sitede yalnızca <b>kendi yaptığın</b> veya <b>paylaşma izni olan</b> modları paylaşabilirsin. Başkasına ait modu izinsiz eklemek yasaktır, tespit edilen içerik kaldırılır. Hak sahibiysen ve modunun kaldırılmasını istiyorsan <a href="gizlilik.html">buradan bize ulaş</a>.</div>
 
@@ -281,7 +282,7 @@ header .menu-liste{left:auto;right:0}
     <a href="toplu-modlar.html"><span>📦</span>Toplu Mod</a>
     <a href="videolar.html"><span>🎬</span>Videolar</a>
   </nav>
-  <div class="grid" id="list"></div>
+  
   <footer class="foot">
     <p>⚠️ Siteye yalnızca kendi yaptığın veya paylaşma izni olan modlar eklenmelidir. Bir modun hak sahibiysen ve kaldırılmasını istiyorsan <a href="mailto:muzafferson365@gmail.com">muzafferson365@gmail.com</a> adresine yaz, en kısa sürede kaldırılır.</p>
     <p style="margin-top:8px"><a href="gizlilik.html">Gizlilik Politikası ve İletişim</a></p>
@@ -459,12 +460,12 @@ const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
 const turOf=m=>m.category==="Toplu Mod"?"toplu":"tekli";
 function setPlat(p){plat=plat===p?"ALL":p;tur="ALL";game="ALL";render()}
 function setTur(t){tur=tur===t?"ALL":t;game="ALL";render()}
-function setGame(g){game=game===g?"ALL":g;render()}
+function setGame(g){game=g;render();$("list").scrollIntoView({behavior:"smooth"})}
 function renderPlats(){
   const say=f=>mods.filter(f).length;
-  const btn=(on,fn,t,n)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
+  const btn=(on,fn,t,n,logo)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${logo?`<i class="fa-brands fa-${logo}"></i>`:on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
   const sira=(k,h)=>`<div class="klasor ${k}">${h}</div>`;
-  let h=sira("iki",[["android","Android APK"],["ios","iOS IPA"]].map(([k,t])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)))).join(""));
+  let h=sira("iki",[["android","APK","android"],["ios","IPA","apple"]].map(([k,t,l])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)),l)).join(""));
   if(plat!=="ALL"){
     const p=m=>hasPlat(m,plat);
     h+=sira("iki",[["tekli","Tekli Mod"],["toplu","Toplu Mod"]].map(([k,t])=>btn(tur===k,`setTur('${k}')`,t,say(m=>p(m)&&turOf(m)===k))).join(""));
