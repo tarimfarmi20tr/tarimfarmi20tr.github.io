@@ -378,7 +378,22 @@ header .menu-liste{left:auto;right:0}
 </div>
 
 <div class="modal" id="mUcretli" onclick="if(event.target===this)closeM('mUcretli')">
-  <div class="sheet"><h2>💰 Ücretli Modlar</h2><button type="button" class="btn dark" style="width:100%" onclick="openKatalog()">▦ Katalog</button><div id="ucListe"></div></div>
+  <div class="sheet"><h2>💰 Ücretli Modlar</h2><button type="button" class="btn dark" style="width:100%" onclick="openKatalog()">▦ Katalog</button>
+    <div id="katAlan" class="hidden">
+      <button type="button" class="btn" id="katEkle" style="width:100%;margin-top:10px" onclick="$('katForm').classList.toggle('hidden')">⬆ Yükle</button>
+      <div id="katForm" class="hidden">
+        <label>Mod adı *</label><input id="kAd">
+        <label>Fiyat *</label><input id="kFiyat" placeholder="Örn: 150 TL">
+        <label>YouTube video linki</label><input id="kVideo" placeholder="https://youtu.be/...">
+        <label>Fotoğraf</label><input id="kImg" type="file" accept="image/*">
+        <label>Mod linki * (sadece sen görürsün)</label><input id="kLink" placeholder="https://...">
+        <label>İletişim WhatsApp numarası *</label><input id="kWa" inputmode="tel" value="905427423598">
+        <label>Açıklama</label><textarea id="kAcik"></textarea>
+        <button type="button" class="btn" id="kBtn" style="width:100%;margin-top:14px" onclick="katKaydet()">Kaydet</button>
+      </div>
+      <div id="katListe"></div>
+    </div>
+  </div>
 </div>
 
 <div class="modal" id="mMsg" onclick="if(event.target===this)closeM('mMsg')">
@@ -497,25 +512,67 @@ setInterval(()=>{
 
 /* ---- Platform bölümleri (Android APK / iOS IPA) ---- */
 const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
-/* Ücretli modlar: liste ucretli.json dosyasından okunur */
-var ucretli={whatsapp:"",modlar:[]};
-fetch("ucretli.json",{cache:"no-store"}).then(r=>r.json()).then(d=>{ucretli={katalog:d.katalog||"",whatsapp:d.whatsapp||"",modlar:d.modlar||[]};renderPlats()}).catch(()=>{});
-function openKatalog(){
-  const no=ucretli.whatsapp.replace(/\D/g,""),url=ucretli.katalog||(no?"https://wa.me/c/"+no:"");
-  if(!okUrl(url)){toast("Katalog henüz bağlanmadı");return}
-  window.open(url,"_blank","noopener");
+/* Ücretli mod kataloğu (Supabase: katalog + katalog_link tabloları) */
+const KAT_WA="905427423598";
+let kat=[],katLink={},katHata="";
+const waNo=v=>{let n=String(v||"").replace(/\D/g,"");if(n[0]==="0")n="9"+n;else if(n.length===10)n="90"+n;return n};
+async function loadKat(){
+  const {data,error}=await sb.from("katalog").select("*").order("created_at",{ascending:false});
+  katHata=error?error.message:"";kat=data||[];katLink={};
+  if(isAdmin){const l=await sb.from("katalog_link").select("*");(l.data||[]).forEach(x=>katLink[x.katalog_id]=x.link)}
+  renderPlats();
 }
-function openUcretli(){
-  $("ucListe").innerHTML=ucretli.modlar.map(m=>{
-    const link=ucretli.whatsapp?`https://wa.me/${ucretli.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad)}`:"";
+loadKat();
+function openUcretli(){$("katAlan").classList.add("hidden");openM("mUcretli")}
+async function openKatalog(){
+  $("katAlan").classList.remove("hidden");$("katForm").classList.add("hidden");
+  $("katEkle").classList.toggle("hidden",!isAdmin);
+  $("katListe").innerHTML='<p class="mut">Yükleniyor...</p>';
+  await loadKat();katCiz();
+}
+function katCiz(){
+  if(katHata){$("katListe").innerHTML=`<p class="mut">Katalog yüklenemedi: ${esc(katHata)}</p>`;return}
+  $("katListe").innerHTML=kat.map(m=>{
+    const id=ytId(m.video||""),no=waNo(m.whatsapp);
+    const medya=id?`<iframe loading="lazy" style="width:100%;aspect-ratio:16/9;border:0;border-radius:10px" src="https://www.youtube-nocookie.com/embed/${id}" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>`:"";
     return `<div style="margin-top:14px;border:1px solid #263322;border-radius:14px;padding:12px">
-      ${m.gorsel?`<img loading="lazy" src="${esc(m.gorsel)}" alt="" style="width:100%;border-radius:10px">`:""}
-      <h3 style="margin:8px 0 4px">${esc(m.ad)}</h3>
-      <b style="color:#7ed300">${esc(m.fiyat)}</b> <span class="mut">${esc(m.oyun||"")}</span>
+      ${m.gorsel&&okUrl(m.gorsel)?`<img loading="lazy" src="${esc(m.gorsel)}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">`:""}${medya}
+      <h3 style="margin:8px 0 4px">${esc(m.ad)}</h3><b style="color:#7ed300">${esc(m.fiyat)}</b>
       ${m.aciklama?`<p>${esc(m.aciklama)}</p>`:""}
-      ${link?`<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" href="${link}" target="_blank" rel="noopener">WhatsApp’tan satın al</a>`:""}</div>`;
-  }).join("")||'<p class="mut">Henüz ücretli mod eklenmedi.</p>';
-  openM("mUcretli");
+      <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad+" ("+m.fiyat+")")}">WhatsApp’tan satın al</a>
+      ${isAdmin?`${okUrl(katLink[m.id])?`<p class="mut" style="word-break:break-all">🔒 Mod linki: <a style="color:#7ed300" href="${esc(katLink[m.id])}" target="_blank" rel="noopener">${esc(katLink[m.id])}</a></p>`:""}<button type="button" class="btn red" style="width:100%;margin-top:8px" onclick="katSil('${m.id}')">Sil</button>`:""}</div>`;
+  }).join("")||'<p class="mut">Katalogda henüz mod yok.</p>';
+}
+async function katKaydet(){
+  const v=i=>$(i).value.trim();
+  const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo"),link=v("kLink"),no=waNo(v("kWa")),f=$("kImg").files[0];
+  if(!ad||!fiyat){toast("Mod adı ve fiyat zorunlu");return}
+  if(video&&!ytId(video)){toast("Geçerli bir YouTube linki yapıştır");return}
+  if(!okUrl(link)){toast("Mod linki https:// ile başlamalı");return}
+  if(no.length<11){toast("WhatsApp numarasını kontrol et");return}
+  const btn=$("kBtn");btn.disabled=true;
+  try{
+    let gorsel=null;
+    if(f){
+      const path=`katalog-${Date.now()}.${(f.name.split(".").pop()||"jpg").toLowerCase()}`;
+      const up=await sb.storage.from("mod-gorselleri").upload(path,f,{contentType:f.type});
+      if(up.error)throw up.error;
+      gorsel=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
+    }
+    const r=await sb.from("katalog").insert({ad,fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:no}).select().single();
+    if(r.error)throw r.error;
+    const l=await sb.from("katalog_link").insert({katalog_id:r.data.id,link});
+    if(l.error){await sb.from("katalog").delete().eq("id",r.data.id);throw l.error}
+    ["kAd","kFiyat","kVideo","kLink","kAcik","kImg"].forEach(i=>$(i).value="");
+    toast("Kataloğa eklendi");await openKatalog();
+  }catch(e){toast("Hata: "+(e.message||e))}
+  btn.disabled=false;
+}
+async function katSil(id){
+  if(!confirm("Bu mod katalogdan silinsin mi?"))return;
+  const {error}=await sb.from("katalog").delete().eq("id",id);
+  if(error){toast("Silinemedi: "+error.message);return}
+  await loadKat();katCiz();
 }
 
 /* Klasörler: platform > tekli/toplu > sürüm */
@@ -528,7 +585,7 @@ function renderPlats(){
   const btn=(on,fn,t,n,logo)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${logo?`<i class="fa-brands fa-${logo}"></i>`:on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
   const sira=(k,h)=>`<div class="klasor ${k}">${h}</div>`;
   let h=sira("iki",[["android","Mobil APK","android"],["ios","Mobil IPA","apple"]].map(([k,t,l])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)),l)).join(""));
-  h+=`<div class="klasor"><button type="button" class="plat" style="width:100%" onclick="openUcretli()">💰 Ücretli Modlar<small>${ucretli.modlar.length} mod</small></button></div>`;
+  h+=`<div class="klasor"><button type="button" class="plat" style="width:100%" onclick="openUcretli()">💰 Ücretli Modlar<small>${kat.length} mod</small></button></div>`;
   if(plat!=="ALL"){
     const p=m=>hasPlat(m,plat);
     h+=sira("iki",[["tekli","Tekli Mod"],["toplu","Toplu Mod"]].map(([k,t])=>btn(tur===k,`setTur('${k}')`,t,say(m=>p(m)&&turOf(m)===k))).join(""));
