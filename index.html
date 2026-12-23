@@ -216,6 +216,9 @@ header .menu-liste{left:auto;right:0}
 .klasor{display:grid;gap:8px;margin-bottom:8px}
 .klasor.iki{grid-template-columns:1fr 1fr}
 .klasor.uc{grid-template-columns:repeat(3,1fr)}
+.av{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;background:#1a1f1a;vertical-align:middle;flex:0 0 auto}
+.uye{display:flex;gap:10px;align-items:center;margin-top:10px}
+.uye div{flex:1;min-width:0;overflow-wrap:anywhere}
 #mMenu .liste button{display:block;width:100%;text-align:left;font:700 16px system-ui,sans-serif;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;cursor:pointer}
 </style>
 </head>
@@ -336,9 +339,19 @@ header .menu-liste{left:auto;right:0}
 <div class="modal" id="mProfile" onclick="if(event.target===this)closeM('mProfile')">
   <div class="sheet">
     <h2>👤 Profilim</h2>
+    <div style="text-align:center"><div id="pAv"></div>
+      <label class="btn dark" style="display:inline-block;color:#fff">📷 Fotoğraf seç<input type="file" id="pFoto" accept="image/*" style="display:none" onchange="fotoYukle(this)"></label></div>
     <label>Kullanıcı adın (modlarında ve yorumlarında bu isim görünür)</label>
     <input id="pName" maxlength="30">
+    <label>Hakkımda</label>
+    <textarea id="pBio" maxlength="150" style="min-height:60px"></textarea>
     <button class="btn" id="pBtn" style="width:100%;margin-top:16px" onclick="saveProfile()">Kaydet</button>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
+      <button class="btn dark" onclick="closeM('mProfile');openInbox()">💬 Mesajlarım</button>
+      <button class="btn dark" onclick="uyeListesi()">👥 Üyeler</button>
+    </div>
+    <p class="mut" id="pStat" style="text-align:center;margin-top:12px"></p>
+    <div id="pUyeler"></div>
   </div>
 </div>
 
@@ -392,6 +405,8 @@ const ADMIN_EMAIL = "muzafferson365@gmail.com";
 /* =========================== */
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+let profs = {};
+const av=(id,b=24)=>profs[id]?.foto?`<img class="av" style="width:${b}px;height:${b}px" src="${esc(profs[id].foto)}" alt="">`:`<span class="av" style="width:${b}px;height:${b}px;font-size:${b/2}px">👤</span>`;
 let mods = [], game = "ALL", isAdmin = false, editId = null;
 const GAMES = ["FS26","FS25","FS23","FS22","FS20"];
 const CATS = ["Küçük Boy Traktör","Orta Boy Traktör","Büyük Boy Traktör","Biçerdöver","Pulluk","Saban","Mibzer","Dorse","Kamyon","Balya","Diğer Ekipmanlar","Harita","Diğer","Toplu Mod"];
@@ -525,7 +540,7 @@ function render(){
       <div class="badge">${esc(m.game)}</div>
       <div class="info">
         <h3>${esc(m.title)}</h3>
-        <div class="meta">${esc(m.category)} · ${platPills(m.platform)} · ${ago(m.created_at)} · ⬇ ${m.downloads}${m.author?` · 👤 ${esc(m.author)}`:""}</div>
+        <div class="meta">${esc(m.category)} · ${platPills(m.platform)} · ${ago(m.created_at)} · ⬇ ${m.downloads}${m.author?` · ${av(m.user_id,20)} ${esc(m.author)}`:""}</div>
         ${m.description?`<p>${esc(m.description)}</p>`:""}
         ${rateHtml(m)}
         <div class="acts">
@@ -683,7 +698,7 @@ function renderMsg(){
     });
     const arr=Object.values(conv).sort((a,b)=>new Date(b.last.created_at)-new Date(a.last.created_at));
     $("msgTitle").textContent="💬 Mesajlar";
-    box.innerHTML=arr.length?arr.map(c=>`<div class="conv" onclick="openThread('${c.id}')"><div class="cv-top"><b>${esc(nameOf(c.id,c.fb))}</b><span class="mut">${ago(c.last.created_at)}</span></div><div class="cv-last">${c.un?`<span class="dot">${c.un}</span> `:""}${esc(c.last.body)}</div></div>`).join(""):`<div class="empty">Henüz mesajın yok.<br>Bir modun altındaki ✉ Mesaj düğmesiyle mod sahibine yazabilirsin.</div>`;
+    box.innerHTML=arr.length?arr.map(c=>`<div class="conv" onclick="openThread('${c.id}')"><div class="cv-top">${av(c.id,32)}<b style="flex:1">${esc(nameOf(c.id,c.fb))}</b><span class="mut">${ago(c.last.created_at)}</span></div><div class="cv-last">${c.un?`<span class="dot">${c.un}</span> `:""}${esc(c.last.body)}</div></div>`).join(""):`<div class="empty">Henüz mesajın yok.<br>Bir modun altındaki ✉ Mesaj düğmesiyle mod sahibine yazabilirsin.</div>`;
     return;
   }
   const keep=$("mIn")?$("mIn").value:"";
@@ -843,6 +858,68 @@ setInterval(()=>{if(user)loadMsgs()},45000);
   b.addEventListener("click",()=>ayarla(!m.classList.contains("acik")));
   m.querySelectorAll("a").forEach(x=>x.addEventListener("click",()=>ayarla(false)));
 })();
+</script>
+<script>
+/* Profil: fotoğraf, hakkımda, üyeler */
+async function loadProfs(){
+  const {data,error}=await sb.from("profiller").select("*");
+  if(error)return;
+  profs={};(data||[]).forEach(p=>profs[p.user_id]=p);render();
+}
+function openProfile(){
+  if(!user){openLogin();return}
+  const benim=mods.filter(m=>m.user_id===user.id);
+  $("pName").value=myName();$("pBio").value=profs[user.id]?.hakkinda||"";
+  $("pAv").innerHTML=av(user.id,96)+"<br>";$("pUyeler").innerHTML="";
+  $("pStat").textContent=`📦 ${benim.length} mod · ⬇ ${benim.reduce((t,m)=>t+(m.downloads||0),0)} indirme`;
+  openM("mProfile");
+}
+async function profYaz(alan){
+  const row={user_id:user.id,ad:myName(),...alan};
+  const {error}=await sb.from("profiller").upsert(row);
+  if(error){toast("Kaydedilemedi: "+error.message);return false}
+  profs[user.id]={...profs[user.id],...row};render();return true;
+}
+async function fotoYukle(inp){
+  const f=inp.files[0];inp.value="";if(!f||!user)return;
+  try{
+    const im=await createImageBitmap(f),k=Math.min(im.width,im.height),c=document.createElement("canvas");
+    c.width=c.height=256;
+    c.getContext("2d").drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,256,256);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
+    const path=`avatar-${user.id}-${Date.now()}.jpg`;
+    const up=await sb.storage.from("mod-gorselleri").upload(path,blob,{contentType:"image/jpeg"});
+    if(up.error)throw up.error;
+    const foto=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
+    if(await profYaz({foto})){$("pAv").innerHTML=av(user.id,96)+"<br>";toast("Fotoğrafın güncellendi")}
+  }catch(e){toast("Fotoğraf yüklenemedi: "+e.message)}
+}
+async function saveProfile(){
+  const name=$("pName").value.trim();
+  if(name.length<2){toast("İsim en az 2 karakter olmalı");return}
+  const btn=$("pBtn");btn.disabled=true;
+  const {error}=await sb.auth.updateUser({data:{name}});
+  if(error){toast("Kaydedilemedi: "+error.message);btn.disabled=false;return}
+  await sb.from("mods").update({author:name}).eq("user_id",user.id);
+  await sb.from("yorumlar").update({author:name}).eq("user_id",user.id);
+  const ok=await profYaz({ad:name,hakkinda:$("pBio").value.trim()});
+  btn.disabled=false;
+  if(ok){closeM("mProfile");toast("Profilin güncellendi")}
+  await loadMods();
+}
+function uyeListesi(){
+  const l={};
+  mods.forEach(m=>{if(m.user_id&&m.author)l[m.user_id]={ad:m.author}});
+  Object.values(profs).forEach(p=>l[p.user_id]=p);
+  delete l[user.id];
+  $("pUyeler").innerHTML=Object.entries(l).map(([id,p])=>`<div class="uye">${av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Henüz başka üye yok.</div>';
+}
+function uyeMesaj(id){
+  closeM("mProfile");
+  const ad=profs[id]?.ad||nameOf(id);
+  thread={id,name:ad};openM("mMsg");renderMsg();loadMsgs();
+}
+loadProfs();
 </script>
 </body>
 </html>
