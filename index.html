@@ -481,7 +481,7 @@ function renderPlats(){
   const say=f=>mods.filter(f).length;
   const btn=(on,fn,t,n,logo)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${logo?`<i class="fa-brands fa-${logo}"></i>`:on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
   const sira=(k,h)=>`<div class="klasor ${k}">${h}</div>`;
-  let h=sira("iki",[["android","APK","android"],["ios","IPA","apple"]].map(([k,t,l])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)),l)).join(""));
+  let h=sira("iki",[["android","Mobil APK","android"],["ios","Mobil IPA","apple"]].map(([k,t,l])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)),l)).join(""));
   if(plat!=="ALL"){
     const p=m=>hasPlat(m,plat);
     h+=sira("iki",[["tekli","Tekli Mod"],["toplu","Toplu Mod"]].map(([k,t])=>btn(tur===k,`setTur('${k}')`,t,say(m=>p(m)&&turOf(m)===k))).join(""));
