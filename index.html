@@ -736,5 +736,48 @@ setInterval(()=>{if(user)loadMsgs()},45000);
   <a class="x"  href="X_LINKIN" target="_blank" rel="noopener" aria-label="X"><i class="fa-brands fa-x-twitter"></i></a>
   <a class="wa" href="https://wa.me/905XXXXXXXXX" target="_blank" rel="noopener" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp"></i></a>
  </div>
+  <style>
+  #yanMenu {
+    position: fixed; right: 10px; top: 170px; z-index: 999;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  #yanMenu .yanBtn {
+    position: static !important; flex: none !important;
+    width: 46px !important; height: 46px !important;
+    min-width: 0 !important; margin: 0 !important; padding: 0 !important;
+    border-radius: 50% !important; font-size: 20px !important;
+    display: flex !important; align-items: center; justify-content: center;
+    box-shadow: 0 3px 8px rgba(0,0,0,.4);
+  }
+</style>
+<script>
+(function () {
+  const liste = { "Üyeler": "👥", "Toplu Mod": "📦", "Videolar": "🎬" };
+  const menu = document.createElement("div");
+  menu.id = "yanMenu";
+  document.body.appendChild(menu);
+
+  function tasi() {
+    document.querySelectorAll("button, a, [onclick]").forEach(el => {
+      if (el.closest("#yanMenu")) return;
+      const yazi = el.textContent.trim();
+      for (const ad in liste) {
+        if (yazi.endsWith(ad) && yazi.length <= ad.length + 4) {
+          const eski = menu.querySelector('[data-ad="' + ad + '"]');
+          if (eski) eski.remove();
+          el.dataset.ad = ad;
+          el.title = ad;
+          el.setAttribute("aria-label", ad);
+          el.textContent = liste[ad];
+          el.classList.add("yanBtn");
+          menu.appendChild(el);
+        }
+      }
+    });
+  }
+  tasi();
+  setInterval(tasi, 1000);
+})();
+</script>
   </body>
 </html>
