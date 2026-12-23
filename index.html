@@ -1038,12 +1038,12 @@ async function uyeListesi(){
     if(!data||!data.length)break;
     data.forEach(u=>{
       const id=u.user_id||u.id;
-      l[id]={ad:u.kullanici_adi||u.username||u.ad||u.isim||u.name||u.full_name||(u.email||"").split("@")[0]||"Üye"};
+      l[id]={foto:u.avatar_url,ad:u._name||u.kullanici_adi||u.username||u.ad||u.isim||u.name||u.full_name||(u.email||"").split("@")[0]||"Üye"};
     });
     i+=data.length;
   }
-  mods.forEach(m=>{if(m.user_id&&m.author)l[m.user_id]={ad:m.author}});
-  Object.values(profs).forEach(p=>l[p.user_id]=p);
+  mods.forEach(m=>{if(m.user_id&&m.author&&(!l[m.user_id]||l[m.user_id].ad==="Üye"))l[m.user_id]={...l[m.user_id],ad:m.author}});
+  Object.values(profs).forEach(p=>{const e=l[p.user_id]||{};l[p.user_id]={...e,...p,ad:p.ad||e.ad,foto:p.foto||e.foto}});
   delete l[user.id];
   tumUyeler=l;
   $("pUyeler").innerHTML=`<input id="uAra" placeholder="Üye ara... (${Object.keys(l).length} üye)" oninput="uyeCiz()"><div id="uListe"></div>`;
@@ -1053,11 +1053,11 @@ function uyeCiz(){
   const q=$("uAra").value.trim().toLocaleLowerCase("tr");
   $("uListe").innerHTML=Object.entries(tumUyeler).filter(([,p])=>(p.ad||"").toLocaleLowerCase("tr").includes(q))
     .sort((x,y)=>(x[1].ad||"").localeCompare(y[1].ad||"","tr"))
-    .map(([id,p])=>`<div class="uye">${av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Üye bulunamadı.</div>';
+    .map(([id,p])=>`<div class="uye">${p.foto?`<img class="av" style="width:40px;height:40px" src="${esc(p.foto)}" alt="">`:av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Üye bulunamadı.</div>';
 }
 function uyeMesaj(id){
   closeM("mProfile");
-  const ad=profs[id]?.ad||tumUyeler[id]?.ad||nameOf(id);
+  const ad=tumUyeler[id]?.ad||profs[id]?.ad||nameOf(id);
   thread={id,name:ad};openM("mMsg");renderMsg();loadMsgs();
 }
 loadProfs();
