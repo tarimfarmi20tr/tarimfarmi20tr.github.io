@@ -14,7 +14,8 @@ header{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:
 .logo{width:44px;height:44px;border-radius:12px;background:var(--g2);display:grid;place-items:center;font-size:24px}
 .sp{flex:1}
 h1{font-size:20px}
-.btn{background:var(--g);color:#000;border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;text-decoration:none;cursor:pointer}
+.btn{display:block;background:var(--g);color:#000;border:0;border-radius:12px;padding:10px 16px;font-weight:700;font-size:15px;text-decoration:none;text-align:center;cursor:pointer}
+.btn.dark{background:#161d1a;color:#fff;border:1px solid var(--line)}
 main{padding:14px;max-width:900px;margin:auto}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 8px;text-align:center}
@@ -25,13 +26,17 @@ main{padding:14px;max-width:900px;margin:auto}
 h2{font-size:22px;margin-bottom:10px}
 .mut{color:var(--mut)}
 .list{display:grid;gap:10px}
-.u{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.u{display:flex;align-items:center;gap:12px;width:100%;text-align:left;color:#fff;font:inherit;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;cursor:pointer}
 .av{width:44px;height:44px;border-radius:50%;background:var(--g2);display:grid;place-items:center;font-weight:800;font-size:18px;color:#000;flex:none;overflow:hidden}
 .av img{width:100%;height:100%;object-fit:cover}
 .u .n{font-weight:700;word-break:break-word}
 .u .d{font-size:13px;color:var(--mut)}
 .err{background:#2a0f0f;border:1px solid #d33;border-radius:14px;padding:14px;color:#ffb4b4;white-space:pre-wrap;word-break:break-word;font-size:14px}
 .center{text-align:center;padding:40px 0}
+.modal{position:fixed;inset:0;background:#000c;display:none;align-items:flex-end;justify-content:center;z-index:20}
+.modal.open{display:flex}
+.sheet{width:100%;max-width:600px;max-height:85vh;overflow:auto;background:#0b100e;border:1px solid var(--line);border-radius:22px 22px 0 0;padding:18px;display:grid;gap:10px;text-align:center}
+.sheet .av{width:96px;height:96px;font-size:36px;margin:auto}
 </style>
 </head>
 <body>
@@ -54,15 +59,15 @@ h2{font-size:22px;margin-bottom:10px}
   <div id="list" class="list"><div class="center mut">Yükleniyor...</div></div>
 </main>
 
+<div class="modal" id="kutu"><div class="sheet" id="icerik"></div></div>
+
 <script>
-/* ====== BURAYI KENDİ BİLGİLERİNLE DOLDUR (index.html'deki ile aynı) ====== */
-var SUPABASE_URL = "https://fhjvkdzlepjjfbiryped.supabase.co";       // örn: https://xxxx.supabase.co
-var SUPABASE_KEY = "sb_publishable_amNuze7KyBJU9RV4ySycWA_4MowzHo-";           // anon public key
-var TABLO        = "profiles";                  // Supabase'deki tablo adı
-/* ======================================================================== */
+var SUPABASE_URL = "https://fhjvkdzlepjjfbiryped.supabase.co";
+var SUPABASE_KEY = "sb_publishable_amNuze7KyBJU9RV4ySycWA_4MowzHo-";
+var TABLO        = "profiles";
 
 var listEl = document.getElementById("list");
-var uyeler = [];
+var uyeler = [], client;
 
 function esc(s){
   return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
@@ -71,23 +76,24 @@ function esc(s){
 }
 function hataGoster(msg){
   listEl.innerHTML = '<div class="err">⚠️ Üyeler yüklenemedi\n\n' + esc(msg) + '</div>';
-  ["sTop","sBugun","sHafta"].forEach(function(id){ document.getElementById(id).textContent = "-"; });
 }
+function idBul(u){ return u.user_id || u.id; }
 function adBul(u){
   return u._name || u.kullanici_adi || u.username || u.ad || u.isim || u.name ||
          u.full_name || (u.email ? u.email.split("@")[0] : "") || "Üye";
 }
 function tarihBul(u){ return u.created_at || u.tarih || u.katilma_tarihi || u.inserted_at || null; }
 function fotoBul(u){ return u.avatar_url || u.foto || u.photo || u.resim || ""; }
+function avatar(u){
+  var f = fotoBul(u);
+  return '<div class="av">' + (f ? '<img src="' + esc(f) + '" alt="">' : esc(adBul(u).charAt(0).toUpperCase())) + '</div>';
+}
 
 function istatistik(){
-  var simdi = new Date();
-  var bugunBas = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate());
-  var haftaBas = new Date(bugunBas.getTime() - 6 * 86400000);
-  var bugun = 0, hafta = 0;
+  var s = new Date(), bugunBas = new Date(s.getFullYear(), s.getMonth(), s.getDate());
+  var haftaBas = new Date(bugunBas.getTime() - 6 * 86400000), bugun = 0, hafta = 0;
   uyeler.forEach(function(u){
-    var t = tarihBul(u); if(!t) return;
-    var d = new Date(t); if(isNaN(d)) return;
+    var d = new Date(tarihBul(u) || NaN);
     if(d >= bugunBas) bugun++;
     if(d >= haftaBas) hafta++;
   });
@@ -104,41 +110,61 @@ function ciz(){
     return;
   }
   listEl.innerHTML = f.map(function(u){
-    var ad = adBul(u), t = tarihBul(u), foto = fotoBul(u);
-    var tarih = "";
-    if(t){ var d = new Date(t); if(!isNaN(d)) tarih = "Katıldı: " + d.toLocaleDateString("tr-TR"); }
-    var av = foto ? '<img src="' + esc(foto) + '" alt="">' : esc(ad.charAt(0).toUpperCase());
-    return '<div class="u"><div class="av">' + av + '</div><div><div class="n">' +
-           esc(ad) + '</div><div class="d">' + esc(tarih) + '</div></div></div>';
+    var d = new Date(tarihBul(u) || NaN);
+    return '<button type="button" class="u" data-i="' + uyeler.indexOf(u) + '">' + avatar(u) + '<div><div class="n">' +
+      esc(adBul(u)) + '</div><div class="d">' + (isNaN(d) ? "" : "Katıldı: " + d.toLocaleDateString("tr-TR")) + '</div></div></button>';
   }).join("");
 }
+
+/* İsme dokununca: mesaj gönder / görüntüle */
+function ac(html){
+  document.getElementById("icerik").innerHTML = html + '<button class="btn dark" id="kapat">Kapat</button>';
+  document.getElementById("kutu").classList.add("open");
+  document.getElementById("kapat").onclick = kapat;
+}
+function kapat(){ document.getElementById("kutu").classList.remove("open"); }
+function mesajLinki(u){
+  return '<a class="btn" href="index.html#mesaj=' + encodeURIComponent(idBul(u)) + '&ad=' + encodeURIComponent(adBul(u)) + '">✉ Mesaj gönder</a>';
+}
+function secenekler(u){
+  ac(avatar(u) + '<h2>' + esc(adBul(u)) + '</h2>' + mesajLinki(u) + '<button class="btn dark" id="gor">👤 Profili görüntüle</button>');
+  document.getElementById("gor").onclick = function(){ profil(u); };
+}
+async function profil(u){
+  ac('<p class="mut">Yükleniyor...</p>');
+  var r = await client.from("mods").select("title,downloads").eq("user_id", idBul(u));
+  var m = r.data || [];
+  var indirme = m.reduce(function(t, x){ return t + (x.downloads || 0); }, 0);
+  ac(avatar(u) + '<h2>' + esc(adBul(u)) + '</h2><p>' + esc(u.hakkinda || "") + '</p>' +
+     '<p class="mut">' + (r.error ? "Modlar yüklenemedi." : "📦 " + m.length + " mod · ⬇ " + indirme + " indirme") + '</p>' +
+     m.map(function(x){ return '<p>🚜 ' + esc(x.title) + '</p>'; }).join("") + mesajLinki(u));
+}
+listEl.addEventListener("click", function(e){
+  var b = e.target.closest(".u"); if(b) secenekler(uyeler[b.dataset.i]);
+});
+document.getElementById("kutu").addEventListener("click", function(e){ if(e.target.id === "kutu") kapat(); });
 
 async function yukle(){
   try{
     if(typeof supabase === "undefined") throw new Error("Supabase kütüphanesi yüklenemedi. İnternet bağlantını kontrol et.");
-    if(SUPABASE_URL.indexOf("BURAYA") > -1 || SUPABASE_KEY.indexOf("BURAYA") > -1)
-      throw new Error("Dosyanın başındaki SUPABASE_URL ve SUPABASE_KEY alanlarını doldurman gerekiyor.");
-
-    var client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
+    client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
     var zaman = new Promise(function(_, rej){
       setTimeout(function(){ rej(new Error("Sunucu 10 saniyede cevap vermedi (zaman aşımı).")); }, 10000);
     });
     var sonuc = await Promise.race([client.from(TABLO).select("*"), zaman]);
-
-    if(sonuc.error){
-      var m = sonuc.error.message || "Bilinmeyen hata";
-      if(/permission|policy|RLS/i.test(m) || sonuc.error.code === "42501")
-        m += "\n\nİpucu: Supabase'de bu tablo için RLS politikası eksik. Authentication > Policies bölümünden anon rolüne SELECT izni ver.";
-      if(/does not exist|relation|schema cache/i.test(m))
-        m += "\n\nİpucu: '" + TABLO + "' adında bir tablo bulunamadı. Tablo adını kontrol et.";
-      throw new Error(m);
-    }
-
+    if(sonuc.error) throw new Error(sonuc.error.message || "Bilinmeyen hata");
     uyeler = sonuc.data || [];
-    uyeler.sort(function(a, b){
-      return new Date(tarihBul(b) || 0) - new Date(tarihBul(a) || 0);
+
+    /* Üyelerin seçtiği fotoğraf, ad ve hakkımda yazısı */
+    var p = await client.from("profiller").select("*");
+    var ek = {};
+    (p.data || []).forEach(function(x){ ek[x.user_id] = x; });
+    uyeler.forEach(function(u){
+      var x = ek[idBul(u)]; if(!x) return;
+      u._name = x.ad; if(x.foto) u.foto = x.foto, u.avatar_url = x.foto; u.hakkinda = x.hakkinda;
     });
+
+    uyeler.sort(function(a, b){ return new Date(tarihBul(b) || 0) - new Date(tarihBul(a) || 0); });
     istatistik();
     ciz();
   }catch(e){

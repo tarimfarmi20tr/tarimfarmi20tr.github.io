@@ -921,6 +921,18 @@ function uyeMesaj(id){
   thread={id,name:ad};openM("mMsg");renderMsg();loadMsgs();
 }
 loadProfs();
+
+/* Üyeler sayfasından gelen "Mesaj gönder" */
+function gelenMesaj(){
+  const h=new URLSearchParams(location.hash.slice(1)),id=h.get("mesaj");
+  if(!id||!/^[0-9a-f-]{36}$/i.test(id))return;
+  if(!user){toast("Mesaj göndermek için giriş yap");openLogin();return}
+  history.replaceState(null,"",location.pathname);
+  if(id===user.id){toast("Kendine mesaj gönderemezsin");return}
+  closeM("mLogin");
+  thread={id,name:profs[id]?.ad||h.get("ad")||"Üye"};openM("mMsg");renderMsg();loadMsgs();
+}
+sb.auth.onAuthStateChange(()=>setTimeout(gelenMesaj,300));
 </script>
 </body>
 </html>
