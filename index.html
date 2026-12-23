@@ -908,16 +908,37 @@ async function saveProfile(){
   if(ok){closeM("mProfile");toast("Profilin güncellendi")}
   await loadMods();
 }
-function uyeListesi(){
+/* Tüm kayıtlı üyeler: profiles tablosu + profil bilgileri + mod sahipleri */
+let tumUyeler={};
+async function uyeListesi(){
+  $("pUyeler").innerHTML='<div class="empty">Yükleniyor...</div>';
   const l={};
+  for(let i=0;;){
+    const {data,error}=await sb.from("profiles").select("*").range(i,i+999);
+    if(error){toast("Üyelerin tamamı yüklenemedi: "+error.message);break}
+    if(!data||!data.length)break;
+    data.forEach(u=>{
+      const id=u.user_id||u.id;
+      l[id]={ad:u.kullanici_adi||u.username||u.ad||u.isim||u.name||u.full_name||(u.email||"").split("@")[0]||"Üye"};
+    });
+    i+=data.length;
+  }
   mods.forEach(m=>{if(m.user_id&&m.author)l[m.user_id]={ad:m.author}});
   Object.values(profs).forEach(p=>l[p.user_id]=p);
   delete l[user.id];
-  $("pUyeler").innerHTML=Object.entries(l).map(([id,p])=>`<div class="uye">${av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Henüz başka üye yok.</div>';
+  tumUyeler=l;
+  $("pUyeler").innerHTML=`<input id="uAra" placeholder="Üye ara... (${Object.keys(l).length} üye)" oninput="uyeCiz()"><div id="uListe"></div>`;
+  uyeCiz();
+}
+function uyeCiz(){
+  const q=$("uAra").value.trim().toLocaleLowerCase("tr");
+  $("uListe").innerHTML=Object.entries(tumUyeler).filter(([,p])=>(p.ad||"").toLocaleLowerCase("tr").includes(q))
+    .sort((x,y)=>(x[1].ad||"").localeCompare(y[1].ad||"","tr"))
+    .map(([id,p])=>`<div class="uye">${av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Üye bulunamadı.</div>';
 }
 function uyeMesaj(id){
   closeM("mProfile");
-  const ad=profs[id]?.ad||nameOf(id);
+  const ad=profs[id]?.ad||tumUyeler[id]?.ad||nameOf(id);
   thread={id,name:ad};openM("mMsg");renderMsg();loadMsgs();
 }
 loadProfs();
