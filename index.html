@@ -386,7 +386,6 @@ header .menu-liste{left:auto;right:0}
         <label>Mod adı *</label><input id="kAd">
         <label>YouTube video linki</label><input id="kVideo" placeholder="https://youtu.be/...">
         <label>Fotoğraf</label><input id="kImg" type="file" accept="image/*">
-        <label>Mod linki * (sadece sen görürsün)</label><input id="kLink" placeholder="https://...">
         <label>Fiyat *</label><input id="kFiyat" placeholder="Örn: 150 TL">
         <label>İletişim WhatsApp numarası *</label><input id="kWa" inputmode="tel" value="905427423598">
         <label>Açıklama</label><textarea id="kAcik"></textarea>
@@ -515,12 +514,11 @@ setInterval(()=>{
 const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
 /* Ücretli mod kataloğu (Supabase: katalog + katalog_link tabloları) */
 const KAT_WA="905427423598";
-let kat=[],katLink={},katHata="";
+let kat=[],katHata="";
 const waNo=v=>{let n=String(v||"").replace(/\D/g,"");if(n[0]==="0")n="9"+n;else if(n.length===10)n="90"+n;return n};
 async function loadKat(){
   const {data,error}=await sb.from("katalog").select("*").order("created_at",{ascending:false});
-  katHata=error?error.message:"";kat=data||[];katLink={};
-  if(isAdmin){const l=await sb.from("katalog_link").select("*");(l.data||[]).forEach(x=>katLink[x.katalog_id]=x.link)}
+  katHata=error?error.message:"";kat=data||[]
   renderPlats();
 }
 loadKat();
@@ -556,15 +554,14 @@ function katCiz(){
       <h3 style="margin:8px 0 4px">${esc(m.ad)}</h3><b style="color:#7ed300">${esc(m.fiyat)}</b>
       ${m.aciklama?`<p>${esc(m.aciklama)}</p>`:""}
       <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/${no}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad+" ("+m.fiyat+")")}">💬 İletişim (WhatsApp)</a>
-      ${isAdmin?`${okUrl(katLink[m.id])?`<p class="mut" style="word-break:break-all">🔒 Mod linki: <a style="color:#7ed300" href="${esc(katLink[m.id])}" target="_blank" rel="noopener">${esc(katLink[m.id])}</a></p>`:""}<button type="button" class="btn red" style="width:100%;margin-top:8px" onclick="katSil('${m.id}')">Sil</button>`:""}</div>`;
+      ${isAdmin?`<button type="button" class="btn red" style="width:100%;margin-top:8px" onclick="katSil('${m.id}')">Sil</button>`:""}</div>`;
   }).join("")||'<p class="mut">Bu bölümde henüz mod yok.</p>';
 }
 async function katKaydet(){
   const v=i=>$(i).value.trim();
-  const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo"),link=v("kLink"),no=waNo(v("kWa")),f=$("kImg").files[0];
+  const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo"),no=waNo(v("kWa")||KAT_WA),f=$("kImg").files[0];
   if(!ad||!fiyat){toast("Mod adı ve fiyat zorunlu");return}
   if(video&&!ytId(video)){toast("Geçerli bir YouTube linki yapıştır");return}
-  if(!okUrl(link)){toast("Mod linki https:// ile başlamalı");return}
   if(no.length<11){toast("WhatsApp numarasını kontrol et");return}
   const btn=$("kBtn");btn.disabled=true;
   try{
@@ -575,11 +572,9 @@ async function katKaydet(){
       if(up.error)throw up.error;
       gorsel=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
     }
-    const r=await sb.from("katalog").insert({platform:kPlat,oyun:kOyun,ad,fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:no}).select().single();
+    const r=await sb.from("katalog").insert({platform:kPlat,oyun:kOyun,ad,fiyat:/^\d+$/.test(fiyat)?fiyat+" TL":fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:no}).select().single();
     if(r.error)throw r.error;
-    const l=await sb.from("katalog_link").insert({katalog_id:r.data.id,link});
-    if(l.error){await sb.from("katalog").delete().eq("id",r.data.id);throw l.error}
-    ["kAd","kFiyat","kVideo","kLink","kAcik","kImg"].forEach(i=>$(i).value="");
+    ["kAd","kFiyat","kVideo","kAcik","kImg"].forEach(i=>$(i).value="");
     toast("Kataloğa eklendi");$("katForm").classList.add("hidden");await loadKat();katCiz();
   }catch(e){toast("Hata: "+(e.message||e))}
   btn.disabled=false;
