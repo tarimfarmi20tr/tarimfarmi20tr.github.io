@@ -219,6 +219,12 @@ header .menu-liste{left:auto;right:0}
 .av{display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;background:#1a1f1a;vertical-align:middle;flex:0 0 auto}
 .uye{display:flex;gap:10px;align-items:center;margin-top:10px}
 .uye div{flex:1;min-width:0;overflow-wrap:anywhere}
+.pk{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.pkm{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:#000}
+.pki{flex:0 0 100%;scroll-snap-align:start;aspect-ratio:16/9;position:relative}
+.pki>*{position:absolute;inset:0;width:100%;height:100%;border:0;object-fit:contain}
+.pkv{cursor:pointer;background:#000 center/cover no-repeat;color:#7ed300;font-size:56px}
+.pkl a{display:block;background:var(--g);color:#000;font-weight:700;text-decoration:none;border-radius:12px;padding:13px;margin-top:8px}
 #mMenu .liste button{display:block;width:100%;text-align:left;font:700 16px system-ui,sans-serif;color:#fff;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:8px;cursor:pointer}
 </style>
 </head>
@@ -264,7 +270,7 @@ header .menu-liste{left:auto;right:0}
   <div class="hizli">
     <button type="button" onclick="haftaninSecimi()">👑 Haftanın Seçimi</button>
     <button type="button" id="btnDevam" onclick="devamToggle()">🛠️ Devam Eden</button>
-    <a href="toplu-modlar.html">💾 Paketler</a>
+    <button type="button" onclick="topluAc()">💾 Paketler</button>
     <button type="button" onclick="openM('mSss')">❓ Yardım / SSS</button>
   </div>
 
@@ -282,7 +288,7 @@ header .menu-liste{left:auto;right:0}
   <nav class="kisayol">
     <a href="https://www.instagram.com/tarimfarmi20tr.modding" target="_blank" rel="noopener"><span class="ig"><i class="fa-brands fa-instagram"></i></span>Instagram</a>
     <a href="https://youtube.com/@tarimfarmi20tr" target="_blank" rel="noopener"><span class="yt"><i class="fa-brands fa-youtube"></i></span>YouTube</a>
-    <a href="toplu-modlar.html"><span>📦</span>Toplu Mod</a>
+    <a href="#" onclick="topluAc();return false"><span>📦</span>Toplu Mod</a>
     <a href="videolar.html"><span>🎬</span>Videolar</a>
   </nav>
   
@@ -379,7 +385,7 @@ header .menu-liste{left:auto;right:0}
     <button type="button" id="btnLogout" onclick="closeM('mMenu');logout()" style="display:none">🚪 Çıkış</button>
     <a href="uyeler.html">👥 Üyeler</a>
     <a href="videolar.html">🎬 Videolar</a>
-    <a href="toplu-modlar.html">📦 Toplu Modlar</a>
+    <a href="#" onclick="closeM('mMenu');topluAc();return false">📦 Toplu Modlar</a>
     <a href="gizlilik.html">🔒 Gizlilik Politikası</a>
     <a href="hizmet-sartlari.html">📄 Hizmet Şartları</a>
     <a href="iletisim.html">✉ İletişim</a>
@@ -407,6 +413,7 @@ const ADMIN_EMAIL = "muzafferson365@gmail.com";
 
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 let profs = {};
+let paketler = [];
 const av=(id,b=24)=>profs[id]?.foto?`<img class="av" style="width:${b}px;height:${b}px" src="${esc(profs[id].foto)}" alt="">`:`<span class="av" style="width:${b}px;height:${b}px;font-size:${b/2}px">👤</span>`;
 let mods = [], game = "ALL", isAdmin = false, editId = null;
 const GAMES = ["FS26","FS25","FS23","FS22","FS20"];
@@ -473,12 +480,12 @@ setInterval(()=>{
 /* ---- Platform bölümleri (Android APK / iOS IPA) ---- */
 const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
 /* Klasörler: platform > tekli/toplu > sürüm */
-const turOf=m=>m.category==="Toplu Mod"?"toplu":"tekli";
+const turOf=m=>m.paket||m.category==="Toplu Mod"?"toplu":"tekli";
 function setPlat(p){plat=plat===p?"ALL":p;tur="ALL";game="ALL";render()}
 function setTur(t){tur=tur===t?"ALL":t;game="ALL";render()}
 function setGame(g){game=g;render();$("list").scrollIntoView({behavior:"smooth"})}
 function renderPlats(){
-  const say=f=>mods.filter(f).length;
+  const say=f=>mods.filter(f).length+paketler.filter(f).length;
   const btn=(on,fn,t,n,logo)=>`<button type="button" class="plat ${on?"on all":""}" onclick="${fn}">${logo?`<i class="fa-brands fa-${logo}"></i>`:on?"📂":"📁"} ${t}<small>${n} mod</small></button>`;
   const sira=(k,h)=>`<div class="klasor ${k}">${h}</div>`;
   let h=sira("iki",[["android","Mobil APK","android"],["ios","Mobil IPA","apple"]].map(([k,t,l])=>btn(plat===k,`setPlat('${k}')`,t,say(m=>hasPlat(m,k)),l)).join(""));
@@ -954,6 +961,46 @@ function gelenMesaj(){
   thread={id,name:profs[id]?.ad||h.get("ad")||"Üye"};openM("mMsg");renderMsg();loadMsgs();
 }
 sb.auth.onAuthStateChange(()=>setTimeout(gelenMesaj,300));
+</script>
+<script>
+/* Toplu mod paketleri (toplu_paketler tablosu) klasörlerin içinde */
+function topluAc(){
+  if(plat==="ALL")plat="android";
+  tur="toplu";game="ALL";render();$("plats").scrollIntoView({behavior:"smooth"});
+}
+function paketHtml(p){
+  const m=[],v=p.video_url||"",yt=v.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  if(yt)m.push(`<button type="button" class="pkv" data-yt="${yt[1]}" style="background-image:url(https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg)" aria-label="Videoyu oynat">▶</button>`);
+  else if(okUrl(v))m.push(`<video controls preload="metadata" playsinline src="${esc(v)}"></video>`);
+  (p.images||[]).filter(okUrl).forEach(u=>m.push(`<img loading="lazy" src="${esc(u)}" alt="">`));
+  const l=[];
+  const link=(u,t)=>{if(okUrl(u))l.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`)};
+  link(p.apk_url,"🤖 APK indir");link(p.ipa_url,"🍎 IPA indir");
+  (p.links||[]).forEach(x=>link(x.url,"⬇ "+(x.label||"İndir")));
+  return `<article class="pk">${m.length?`<div class="pkm">${m.map(x=>`<div class="pki">${x}</div>`).join("")}</div>`:""}
+    <div class="info"><h3>${esc(p.title)}</h3><div class="meta">${esc(p.game)} · ${esc(p.platform)} · ${ago(p.created_at)}${m.length>1?" · kaydır ›":""}</div>
+    ${p.description?`<p>${esc(p.description)}</p>`:""}<div class="pkl">${l.join("")}</div></div></article>`;
+}
+const modCiz=render;
+render=function(){
+  modCiz();
+  if(tur!=="toplu")return;
+  const q=$("q").value.trim().toLowerCase();
+  const liste=paketler.filter(p=>(plat==="ALL"||hasPlat(p,plat))&&(game==="ALL"||p.game===game)&&(!q||(p.title+" "+(p.description||"")+" "+p.game).toLowerCase().includes(q)));
+  const kutu=$("list"),modVar=kutu.querySelector(".card");
+  if(!modVar)kutu.innerHTML=liste.length?"":'<div class="empty">Bu klasörde henüz toplu mod yok.</div>';
+  kutu.insertAdjacentHTML("beforeend",liste.map(paketHtml).join("")+'<a class="btn dark" style="text-align:center;text-decoration:none" href="toplu-modlar.html">+ Paket ekle / düzenle</a>');
+  $("count").textContent=(kutu.querySelectorAll(".card,.pk").length)+" mod";
+};
+$("list").addEventListener("click",e=>{
+  const b=e.target.closest(".pkv");
+  if(b)b.outerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${b.dataset.yt}?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>`;
+});
+sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then(({data,error})=>{
+  if(error){toast("Paketler yüklenemedi: "+error.message);return}
+  paketler=(data||[]).map(p=>({...p,paket:true,game:String(p.game||"").replace(/\s+/g,"").toUpperCase()}));
+  render();
+});
 </script>
 </body>
 </html>
