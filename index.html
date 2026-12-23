@@ -387,6 +387,8 @@ header .menu-liste{left:auto;right:0}
         <label>YouTube video linki</label><input id="kVideo" placeholder="https://youtu.be/...">
         <label>Fotoğraf</label><input id="kImg" type="file" accept="image/*">
         <label>Fiyat *</label><input id="kFiyat" placeholder="Örn: 150 TL">
+        <label><i class="fa-brands fa-whatsapp"></i> WhatsApp numarası</label><input id="kWa" inputmode="tel" value="905427423598">
+        <label><i class="fa-brands fa-instagram"></i> Instagram adresi</label><input id="kIg" value="https://www.instagram.com/tarimfarmi20tr.modding">
         <label>Açıklama</label><textarea id="kAcik"></textarea>
         <button type="button" class="btn" id="kBtn" style="width:100%;margin-top:14px" onclick="katKaydet()">Kaydet</button>
       </div>
@@ -513,6 +515,17 @@ setInterval(()=>{
 const hasPlat=(m,p)=>(m.platform||"").toLowerCase().includes(p);
 /* Ücretli mod kataloğu (Supabase: katalog + katalog_link tabloları) */
 const KAT_IG="https://www.instagram.com/tarimfarmi20tr.modding";
+const KAT_WA="905427423598";
+const waNo=v=>{let n=String(v||"").replace(/\D/g,"");if(n&&n[0]==="0")n="9"+n;else if(n.length===10)n="90"+n;return n};
+const igUrl=v=>{const u=String(v||"").trim().replace(/^@/,"").replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i,"").split(/[/?#]/)[0];return /^[\w.]+$/.test(u)?"https://www.instagram.com/"+u:""};
+/* iletişim "whatsapp" sütununda "numara|instagram" olarak saklanır */
+function katIletisim(m){
+  let [wa,ig]=String(m.whatsapp||"").split("|");
+  if(!m.whatsapp){wa=KAT_WA;ig=KAT_IG}
+  const b=(h,ikon,t)=>`<a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${esc(h)}"><i class="fa-brands fa-${ikon}"></i> ${t}</a>`;
+  return (waNo(wa)?b(`https://wa.me/${waNo(wa)}?text=${encodeURIComponent("Merhaba, bu modu almak istiyorum: "+m.ad+" ("+m.fiyat+")")}`,"whatsapp","WhatsApp’tan iletişime geç"):"")
+    +(igUrl(ig)?b(igUrl(ig),"instagram","Instagram’dan iletişime geç"):"");
+}
 let kat=[],katHata="";
 async function loadKat(){
   const {data,error}=await sb.from("katalog").select("*").order("created_at",{ascending:false});
@@ -551,13 +564,17 @@ function katCiz(){
       ${m.gorsel&&okUrl(m.gorsel)?`<img loading="lazy" src="${esc(m.gorsel)}" alt="" style="width:100%;border-radius:10px;margin-bottom:8px">`:""}${medya}
       <h3 style="margin:8px 0 4px">${esc(m.ad)}</h3><b style="color:#7ed300">${esc(m.fiyat)}</b>
       ${m.aciklama?`<p>${esc(m.aciklama)}</p>`:""}
-      <a class="btn" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="${KAT_IG}"><i class="fa-brands fa-instagram"></i> Instagram’dan iletişime geç</a>
+      ${katIletisim(m)}
       ${isAdmin?`<button type="button" class="btn red" style="width:100%;margin-top:8px" onclick="katSil('${m.id}')">Sil</button>`:""}</div>`;
   }).join("")||'<p class="mut">Bu bölümde henüz mod yok.</p>';
 }
 async function katKaydet(){
   const v=i=>$(i).value.trim();
   const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo"),f=$("kImg").files[0];
+  const wa=waNo(v("kWa")),ig=igUrl(v("kIg"));
+  if(v("kWa")&&wa.length<11){toast("WhatsApp numarasını kontrol et");return}
+  if(v("kIg")&&!ig){toast("Instagram adresini kontrol et");return}
+  if(!wa&&!ig){toast("WhatsApp veya Instagram yaz");return}
   if(!ad||!fiyat){toast("Mod adı ve fiyat zorunlu");return}
   if(video&&!ytId(video)){toast("Geçerli bir YouTube linki yapıştır");return}
   const btn=$("kBtn");btn.disabled=true;
@@ -569,7 +586,7 @@ async function katKaydet(){
       if(up.error)throw up.error;
       gorsel=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
     }
-    const r=await sb.from("katalog").insert({platform:kPlat,oyun:kOyun,ad,fiyat:/^\d+$/.test(fiyat)?fiyat+" TL":fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:""}).select().single();
+    const r=await sb.from("katalog").insert({platform:kPlat,oyun:kOyun,ad,fiyat:/^\d+$/.test(fiyat)?fiyat+" TL":fiyat,video:video||null,gorsel,aciklama:v("kAcik")||null,whatsapp:wa+"|"+ig}).select().single();
     if(r.error)throw r.error;
     ["kAd","kFiyat","kVideo","kAcik","kImg"].forEach(i=>$(i).value="");
     toast("Kataloğa eklendi");$("katForm").classList.add("hidden");await loadKat();katCiz();
