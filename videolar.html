@@ -47,6 +47,8 @@ h1{font-size:24px;margin:6px 0 12px}
 .form a.gh{background:#161d1a;color:#fff;border:1px solid var(--line)}
 .form .hint{color:var(--mut);font-size:13px;line-height:1.5}
 .err{color:#ff6b6b;font-size:14px}
+.addbtn[hidden]{display:none}
+.del{margin-top:10px;background:#d33;color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -60,23 +62,19 @@ h1{font-size:24px;margin:6px 0 12px}
 </div>
 <main>
   <h1>🎬 Videolar</h1>
-  <button class="addbtn" id="addbtn">+ Video Ekle</button>
+  <button class="addbtn" id="addbtn" hidden>+ Video Ekle</button>
   <div class="form" id="form" hidden>
     <input id="f-title" placeholder="Video başlığı *">
     <input id="f-url" placeholder="YouTube linki *" inputmode="url">
     <select id="f-game"><option>FS26</option><option>FS25</option><option>FS23</option><option>FS22</option><option>FS20</option><option>FS19</option><option>FS18</option><option>FS16</option><option>FS14</option></select>
     <div class="err" id="f-err" hidden></div>
-    <button id="f-make">Hazırla</button>
-    <div id="f-out-box" hidden>
-      <textarea id="f-out" readonly></textarea>
-      <button id="f-copy" style="margin-top:10px;width:100%">1) Tümünü kopyala</button>
-      <a class="gh" id="f-gh" target="_blank" rel="noopener" style="display:block;margin-top:10px">2) GitHub'da videos.json'u aç</a>
-      <p class="hint">GitHub'da dosya içine dokun, Tümünü seç, sil ve yapıştır. Sonra Değişiklikleri kaydet de. 1-2 dakikada videon yayında olur.</p>
-    </div>
+    <button id="f-make">Yayınla</button>
   </div>
   <div class="chips" id="chips"></div>
   <div class="grid" id="grid"></div>
+  <p style="text-align:center;margin-top:24px"><a id="giris" href="./" style="color:var(--mut);font-size:13px">Yönetici girişi</a></p>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 var GAMES = ["Tüm oyunlar","FS26","FS25","FS23","FS22","FS20","FS19","FS18","FS16","FS14"];
 var NEW_DAYS = 7; // YENİ etiketi kaç gün görünsün
@@ -135,7 +133,15 @@ function renderGrid(){
         (isNew(v) ? '<div class="newbadge">YENİ</div>' : '') +
       '</div>' +
       '<div class="info"><h3>' + esc(v.title) + '</h3>' +
-      (v.date ? '<p>' + esc(v.date) + '</p>' : '') + '</div>';
+      (v.date ? '<p>' + esc(v.date) + '</p>' : '') +
+      (isAdmin && v.id ? '<button class="del">Sil</button>' : '') + '</div>';
+    var del = card.querySelector(".del");
+    if (del) del.onclick = function(){
+      if (del.textContent === "Sil"){ del.textContent = "Silmek için tekrar bas"; return; }
+      sb.from("videolar").delete().eq("id", v.id).then(function(r){
+        if (r.error) del.textContent = "Silinemedi: " + r.error.message; else load();
+      });
+    };
     card.querySelector(".player").onclick = function(){
       this.innerHTML = '<iframe src="https://www.youtube-nocookie.com/embed/' + esc(id) +
         '?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>';
@@ -144,39 +150,68 @@ function renderGrid(){
     grid.appendChild(card);
   });
 }
-renderChips();
-fetch("videos.json?v=" + Date.now())
-  .then(function(r){ return r.json(); })
-  .then(function(d){ videos = Array.isArray(d) ? d : []; renderGrid(); })
-  .catch(function(){ document.getElementById("grid").innerHTML = '<div class="empty">Videolar yüklenemedi.</div>'; });
+var sb = window.supabase ? window.supabase.createClient(
+  "https://fhjvkdzlepjjfbiryped.supabase.co",
+  "sb_publishable_amNuze7KyBJU9RV4ySycWA_4MowzHo-") : null;
+var ADMIN_EMAIL = "muzafferson365@gmail.com";
+var isAdmin = false;
 
-var GH_EDIT = "https://github.com/tarimfarmi20tr/Modhub-tarimfarmi20tr/edit/main/videos.json";
+function load(){
+  var eski = fetch("videos.json?v=" + Date.now())
+    .then(function(r){ return r.json(); })
+    .catch(function(){ return []; });
+  var yeni = sb ? sb.from("videolar").select("*").order("created_at", {ascending:false})
+    .then(function(r){
+      return (r.data || []).map(function(v){
+        var t = new Date(v.created_at);
+        return {id: v.id, title: v.title, url: v.url, game: v.game, added: t.getTime(),
+          date: t.toLocaleDateString("tr-TR", {day:"numeric", month:"long", year:"numeric"})};
+      });
+    }) : Promise.resolve([]);
+  Promise.all([yeni, eski]).then(function(x){
+    videos = x[0].concat(Array.isArray(x[1]) ? x[1] : []);
+    renderGrid();
+  });
+}
+function oturum(session){
+  var email = session && session.user && session.user.email;
+  isAdmin = !!email && email.toLowerCase() === ADMIN_EMAIL;
+  document.getElementById("addbtn").hidden = !isAdmin;
+  document.getElementById("giris").hidden = isAdmin;
+  if (!isAdmin) document.getElementById("form").hidden = true;
+  renderGrid();
+}
+
+renderChips();
+load();
+if (sb){
+  sb.auth.getSession().then(function(r){ oturum(r.data.session); });
+  sb.auth.onAuthStateChange(function(_e, s){ oturum(s); });
+}
+
 document.getElementById("addbtn").onclick = function(){
   var f = document.getElementById("form");
   f.hidden = !f.hidden;
 };
 document.getElementById("f-make").onclick = function(){
+  var btn = this;
   var title = document.getElementById("f-title").value.trim();
   var url = document.getElementById("f-url").value.trim();
   var game = document.getElementById("f-game").value;
   var err = document.getElementById("f-err");
+  function hata(m){ err.textContent = m; err.hidden = false; }
   err.hidden = true;
-  if (!title){ err.textContent = "Başlık yaz."; err.hidden = false; return; }
-  if (!ytId(url)){ err.textContent = "Geçerli bir YouTube linki yapıştır."; err.hidden = false; return; }
-  var date = new Date().toLocaleDateString("tr-TR", {day:"numeric", month:"long", year:"numeric"});
-  var all = [{title: title, url: url, game: game, date: date, added: Date.now()}].concat(videos);
-  var out = document.getElementById("f-out");
-  out.value = JSON.stringify(all, null, 2);
-  document.getElementById("f-gh").href = GH_EDIT;
-  document.getElementById("f-out-box").hidden = false;
-};
-document.getElementById("f-copy").onclick = function(){
-  var out = document.getElementById("f-out");
-  var btn = this;
-  function done(){ btn.textContent = "Kopyalandı ✓"; }
-  if (navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(out.value).then(done, function(){ out.select(); document.execCommand("copy"); done(); });
-  } else { out.select(); document.execCommand("copy"); done(); }
+  if (!title) return hata("Başlık yaz.");
+  if (!ytId(url)) return hata("Geçerli bir YouTube linki yapıştır.");
+  btn.disabled = true; btn.textContent = "Yayınlanıyor...";
+  sb.from("videolar").insert({title: title, url: url, game: game}).then(function(r){
+    btn.disabled = false; btn.textContent = "Yayınla";
+    if (r.error) return hata("Yayınlanamadı: " + r.error.message);
+    document.getElementById("f-title").value = "";
+    document.getElementById("f-url").value = "";
+    document.getElementById("form").hidden = true;
+    load();
+  });
 };
 </script>
 </body>
