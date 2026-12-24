@@ -1247,21 +1247,19 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
   new MutationObserver(kontrol).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   kontrol();
 })();
+</script>
 <script>
 (function () {
   let deneme = 0;
   const zamanlayici = setInterval(function () {
     const kutular = [...document.querySelectorAll('div, section, nav, a, button')];
-
     const ucretli = kutular.find(e =>
       e.textContent.includes('Ücretli Modlar') &&
       e.textContent.trim().length < 40);
-
     const sosyal = kutular.find(e =>
       ['Instagram', 'YouTube', 'Toplu Mod', 'Videolar']
         .every(y => e.textContent.includes(y)) &&
       e.textContent.replace(/\s+/g, ' ').trim().length < 80);
-
     if (ucretli && sosyal) {
       ucretli.after(sosyal);
       sosyal.style.gridColumn = '1 / -1';
@@ -1271,16 +1269,17 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
     if (++deneme > 20) clearInterval(zamanlayici);
   }, 300);
 })();
+</script>
 <script>
-window.addEventListener("load", function(){
-  setTimeout(function(){
-    document.querySelectorAll("select").forEach(function(s){
+(function () {
+  function surumEkle() {
+    document.querySelectorAll("select").forEach(function (s) {
       var liste = Array.from(s.options);
-      var fs20 = liste.find(function(o){ return o.textContent.trim() === "FS20"; });
-      if (!fs20) return;
-      var son = fs20;
-      ["FS19","FS18","FS14"].forEach(function(v){
-        var o = liste.find(function(x){ return x.textContent.trim() === v; });
+      var son = liste.find(o => o.textContent.trim() === "FS20");
+      if (!son) return;
+      var fs20 = son;
+      ["FS19", "FS18", "FS16", "FS14"].forEach(function (v) {
+        var o = Array.from(s.options).find(x => x.textContent.trim() === v);
         if (!o) {
           o = new Option(v, fs20.value.replace("20", v.slice(2)));
           son.after(o);
@@ -1288,8 +1287,10 @@ window.addEventListener("load", function(){
         son = o;
       });
     });
-  }, 1000);
-});
+  }
+  surumEkle();
+  new MutationObserver(surumEkle).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
