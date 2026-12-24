@@ -1291,6 +1291,47 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
   surumEkle();
   new MutationObserver(surumEkle).observe(document.body, { childList: true, subtree: true });
 })();
+<script>
+(function () {
+  function ekle() {
+    var btns = [].slice.call(document.querySelectorAll('.modal button'));
+    var toplu = btns.find(b => b.textContent.includes('Toplu Mod'));
+    var tekli = btns.find(b => b.textContent.includes('Tekli Mod'));
+    if (!toplu || !tekli || document.getElementById('btnVideo')) return;
+
+    var v = document.createElement('button');
+    v.type = 'button';
+    v.id = 'btnVideo';
+    v.className = 'btn dark';
+    v.textContent = '📹 Videolar';
+    v.style.flex = '1';
+    toplu.after(v);
+    var kutu = v.parentNode;
+    kutu.style.gridTemplateColumns = 'repeat(3,1fr)';
+    var form = v.closest('.sheet');
+
+    function mod(video) {
+      form.querySelectorAll('label').forEach(function (l) {
+        var t = l.textContent.trim();
+        if (t.startsWith('Görseller') || t.startsWith('veya görsel')) {
+          l.style.display = video ? 'none' : '';
+          if (l.nextElementSibling) l.nextElementSibling.style.display = video ? 'none' : '';
+        }
+        if (t.startsWith('Mod adı') || t.startsWith('Video başlığı'))
+          l.textContent = video ? 'Video başlığı *' : 'Mod adı *';
+      });
+      v.style.background = video ? '#7ed300' : '';
+      v.style.color = video ? '#000' : '';
+      tekli.style.opacity = toplu.style.opacity = video ? '.6' : '';
+    }
+
+    tekli.addEventListener('click', () => mod(false));
+    toplu.addEventListener('click', () => mod(false));
+    v.onclick = function () { tekli.click(); mod(true); };
+  }
+  ekle();
+  new MutationObserver(ekle).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
