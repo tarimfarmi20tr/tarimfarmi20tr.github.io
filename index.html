@@ -946,6 +946,7 @@ function videoOnizle(){
   $("vOn").innerHTML=id?`<iframe style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" src="https://www.youtube-nocookie.com/embed/${id}" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>`:"";
 }
 async function savePaket(title,dl,mf){
+  if(!isAdmin){toast("Toplu modu yalnızca yönetici ekleyebilir");return}
   const vurl=$("fVideo").value.trim(),vf=$("fVideoFile").files[0];
   if(vurl&&!okUrl(vurl)){toast("Video linki https:// ile başlamalı");return}
   if(vf&&vf.size>MAX_FILE){toast("Video 50 MB'den büyük, YouTube linki kullan");return}
@@ -985,7 +986,10 @@ function openAdd(){
   /* hangi platform bölümündeysen formda o seçili gelir */
   $("fPlat").value=plat==="ios"?"iOS":"Android";
   $("fVideo").value="";$("fVideoFile").value="";$("vOn").innerHTML="";
-  $("wTip").classList.remove("hidden");setTip(tur==="toplu"?"toplu":"tekli");
+  $("wTip").classList.toggle("hidden",!isAdmin);setTip(isAdmin&&tur==="toplu"?"toplu":"tekli");
+  /* Toplu Mod yalnızca yönetici */
+  [...$("fCat").options].forEach(o=>{if(o.value==="Toplu Mod")o.hidden=o.disabled=!isAdmin});
+  if(!isAdmin&&$("fCat").value==="Toplu Mod")$("fCat").selectedIndex=0;
   if(game!=="ALL")$("fGame").value=game;
   $("fImg").value="";$("fFile").value="";$("fHow").value="link";syncHow();kept=[];renderThumbs();$("fOwn").checked=false;openM("mAdd");
 }
@@ -1282,7 +1286,7 @@ render=function(){
   const liste=paketler.filter(p=>(plat==="ALL"||hasPlat(p,plat))&&(game==="ALL"||p.game===game)&&(!q||(p.title+" "+(p.description||"")+" "+p.game).toLowerCase().includes(q)));
   const kutu=$("list"),modVar=kutu.querySelector(".card");
   if(!modVar)kutu.innerHTML=liste.length?"":'<div class="empty">Bu klasörde henüz toplu mod yok.</div>';
-  kutu.insertAdjacentHTML("beforeend",liste.map(paketHtml).join("")+'<a class="btn dark" style="text-align:center;text-decoration:none" href="toplu-modlar.html">+ Paket ekle / düzenle</a>');
+  kutu.insertAdjacentHTML("beforeend",liste.map(paketHtml).join("")+(isAdmin?'<a class="btn dark" style="text-align:center;text-decoration:none" href="toplu-modlar.html">+ Paket ekle / düzenle</a>':""));
   $("count").textContent=(kutu.querySelectorAll(".card,.pk").length)+" mod";
 };
 $("list").addEventListener("click",e=>{

@@ -82,7 +82,7 @@
   <a class="b dark" href="index.html">← Ana sayfa</a>
   <h1>Toplu Modlar</h1>
   <div class="sp"></div>
-  <button class="b" id="btnAdd" onclick="openAdd()">+ Paket Ekle</button>
+  <button class="b" id="btnAdd" onclick="openAdd()" style="display:none">+ Paket Ekle</button>
 </header>
 
 <main>
@@ -161,6 +161,7 @@ async function initAuth(){
   const {data}=await sb.auth.getSession();
   user=data.session?data.session.user:null;
   isAdmin=!!user && user.email===ADMIN_EMAIL;
+  $("btnAdd").style.display=isAdmin?"":"none";
   if(user){
     try{
       const {data:p}=await sb.from("profiles").select("*").eq("id",user.id).maybeSingle();
@@ -282,6 +283,7 @@ function resetForm(){
 }
 function openAdd(){
   if(!user){toast("Paket eklemek için ana sayfadan giriş yapmalısın");setTimeout(()=>location.href="index.html",1800);return}
+  if(!isAdmin){toast("Toplu modu yalnızca yönetici ekleyebilir");return}
   resetForm();$("mAdd").classList.add("open");
 }
 function closeAdd(){$("mAdd").classList.remove("open")}
