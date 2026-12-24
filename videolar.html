@@ -64,7 +64,7 @@ h1{font-size:24px;margin:6px 0 12px}
   <div class="form" id="form" hidden>
     <input id="f-title" placeholder="Video başlığı *">
     <input id="f-url" placeholder="YouTube linki *" inputmode="url">
-    <select id="f-game"><option>FS26</option><option>FS25</option><option>FS23</option><option>FS22</option><option>FS20</option></select>
+    <select id="f-game"><option>FS26</option><option>FS25</option><option>FS23</option><option>FS22</option><option>FS20</option><option>FS19</option><option>FS18</option><option>FS16</option><option>FS14</option></select>
     <div class="err" id="f-err" hidden></div>
     <button id="f-make">Hazırla</button>
     <div id="f-out-box" hidden>
@@ -78,7 +78,7 @@ h1{font-size:24px;margin:6px 0 12px}
   <div class="grid" id="grid"></div>
 </main>
 <script>
-var GAMES = ["Tüm oyunlar","FS26","FS25","FS23","FS22","FS20"];
+var GAMES = ["Tüm oyunlar","FS26","FS25","FS23","FS22","FS20","FS19","FS18","FS16","FS14"];
 var NEW_DAYS = 7; // YENİ etiketi kaç gün görünsün
 var videos = [], current = "Tüm oyunlar";
 
@@ -102,6 +102,7 @@ function isNew(v){
 }
 function renderChips(){
   var box = document.getElementById("chips");
+  var x = box.scrollLeft;
   box.innerHTML = "";
   GAMES.forEach(function(g){
     var b = document.createElement("button");
@@ -110,6 +111,7 @@ function renderChips(){
     b.onclick = function(){ current = g; renderChips(); renderGrid(); };
     box.appendChild(b);
   });
+  box.scrollLeft = x;
 }
 function renderGrid(){
   var grid = document.getElementById("grid");
@@ -176,26 +178,6 @@ document.getElementById("f-copy").onclick = function(){
     navigator.clipboard.writeText(out.value).then(done, function(){ out.select(); document.execCommand("copy"); done(); });
   } else { out.select(); document.execCommand("copy"); done(); }
 };
-<script>
-(function () {
-  function surumEkle() {
-    document.querySelectorAll("select").forEach(function (s) {
-      var son = Array.from(s.options).find(o => o.textContent.trim() === "FS20");
-      if (!son) return;
-      var fs20 = son;
-      ["FS19", "FS18", "FS16", "FS14"].forEach(function (v) {
-        var o = Array.from(s.options).find(x => x.textContent.trim() === v);
-        if (!o) {
-          o = new Option(v, fs20.value.replace("20", v.slice(2)));
-          son.after(o);
-        }
-        son = o;
-      });
-    });
-  }
-  surumEkle();
-  new MutationObserver(surumEkle).observe(document.body, { childList: true, subtree: true });
-})();
 </script>
 </body>
 </html>
