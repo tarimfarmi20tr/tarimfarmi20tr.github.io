@@ -795,10 +795,12 @@ async function loadMsgs(){
   yeni.slice(0,3).forEach(m=>telefonBildir((m.from_name||"Üye")+" sana mesaj gönderdi",m.body,"msg"+m.id));
   if($("mMsg").classList.contains("open"))renderMsg();
 }
-function markRead(uid){
+async function markRead(uid){
   if(msgs.some(m=>m.from_id===uid&&m.to_id===user.id&&!m.okundu)){
     msgs.forEach(m=>{if(m.from_id===uid&&m.to_id===user.id)m.okundu=true});
-    updBadge();sb.rpc("mesaj_oku",{kisi:uid});
+    updBadge();
+    const {error}=await sb.rpc("mesaj_oku",{kisi:uid});
+    if(error)toast("Okundu işaretlenemedi: "+error.message);
   }
 }
 function openInbox(){thread=null;openM("mMsg");renderMsg();loadMsgs()}
