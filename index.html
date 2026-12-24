@@ -324,7 +324,7 @@ header .menu-liste{left:auto;right:0}
       </div></div>
     <label>Mod adı *</label><input id="fTitle">
     <label>Oyun *</label>
-    <select id="fGame"><option>FS26</option><option>FS25</option><option>FS23</option><option>FS22</option><option>FS20</option></select>
+    <select id="fGame"><option>FS26</option><option>FS25</option><option>FS23</option><option>FS22</option><option>FS20</option><option>FS19</option><option>FS18</option><option>FS16</option><option>FS14</option><option>FS11</option></select>
     <div id="wCat"><label>Kategori</label>
     <select id="fCat"></select></div>
     <label>Platform *</label>
@@ -451,7 +451,7 @@ let profs = {};
 let paketler = [];
 const av=(id,b=24)=>profs[id]?.foto?`<img class="av" style="width:${b}px;height:${b}px" src="${esc(profs[id].foto)}" alt="">`:`<span class="av" style="width:${b}px;height:${b}px;font-size:${b/2}px">👤</span>`;
 let mods = [], game = "ALL", isAdmin = false, editId = null;
-const GAMES = ["FS26","FS25","FS23","FS22","FS20"];
+const GAMES = ["FS26","FS25","FS23","FS22","FS20","FS19","FS18","FS16","FS14","FS11"];
 const CATS = ["Küçük Boy Traktör","Orta Boy Traktör","Büyük Boy Traktör","Biçerdöver","Pulluk","Saban","Mibzer","Dorse","Kamyon","Balya","Diğer Ekipmanlar","Harita","Diğer","Toplu Mod"];
 let user = null, authMode = "login", cat = "ALL", plat = "ALL", tur = "ALL";
 const okUrl = u => /^https?:\/\//i.test(u||"");
@@ -532,7 +532,7 @@ async function loadKat(){
 loadKat();
 function openUcretli(){$("katAlan").classList.add("hidden");openM("mUcretli")}
 let kPlat="",kOyun="";
-const KAT_OYUN=["FS19","FS20","FS22","FS23","FS25","FS26"];
+const KAT_OYUN=["FS11","FS14","FS16","FS18","FS19","FS20","FS22","FS23","FS25","FS26"];
 function katSec(p,o){kPlat=p;kOyun=o;$("katForm").classList.add("hidden");katCiz()}
 function katSekme(){
   const d=(on,fn,t,n)=>`<button type="button" class="btn ${on?"":"dark"}" onclick="${fn}">${t}<br><small>${n} mod</small></button>`;
@@ -608,7 +608,7 @@ function renderPlats(){
   if(plat!=="ALL"){
     const p=m=>hasPlat(m,plat);
     h+=sira("iki",[["tekli","Tekli Mod"],["toplu","Toplu Mod"]].map(([k,t])=>btn(tur===k,`setTur('${k}')`,t,say(m=>p(m)&&turOf(m)===k))).join(""));
-    if(tur!=="ALL") h+=sira("uc",["FS26","FS25","FS23","FS22","FS20"].map(g=>btn(game===g,`setGame('${g}')`,g,say(m=>p(m)&&turOf(m)===tur&&m.game===g))).join(""));
+    if(tur!=="ALL") h+=sira("uc",GAMES.map(g=>btn(game===g,`setGame('${g}')`,g,say(m=>p(m)&&turOf(m)===tur&&m.game===g))).join(""));
   }
   $("plats").innerHTML=h;
 }
@@ -1280,7 +1280,7 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
       var son = liste.find(o => o.textContent.trim() === "FS20");
       if (!son) return;
       var fs20 = son;
-      ["FS19", "FS18", "FS16", "FS14"].forEach(function (v) {
+      ["FS19", "FS18", "FS16", "FS14", "FS11"].forEach(function (v) {
         var o = Array.from(s.options).find(x => x.textContent.trim() === v);
         if (!o) {
           o = new Option(v, fs20.value.replace("20", v.slice(2)));
