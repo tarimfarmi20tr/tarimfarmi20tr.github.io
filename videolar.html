@@ -176,6 +176,26 @@ document.getElementById("f-copy").onclick = function(){
     navigator.clipboard.writeText(out.value).then(done, function(){ out.select(); document.execCommand("copy"); done(); });
   } else { out.select(); document.execCommand("copy"); done(); }
 };
+<script>
+(function () {
+  function surumEkle() {
+    document.querySelectorAll("select").forEach(function (s) {
+      var son = Array.from(s.options).find(o => o.textContent.trim() === "FS20");
+      if (!son) return;
+      var fs20 = son;
+      ["FS19", "FS18", "FS16", "FS14"].forEach(function (v) {
+        var o = Array.from(s.options).find(x => x.textContent.trim() === v);
+        if (!o) {
+          o = new Option(v, fs20.value.replace("20", v.slice(2)));
+          son.after(o);
+        }
+        son = o;
+      });
+    });
+  }
+  surumEkle();
+  new MutationObserver(surumEkle).observe(document.body, { childList: true, subtree: true });
+})();
 </script>
 </body>
 </html>
