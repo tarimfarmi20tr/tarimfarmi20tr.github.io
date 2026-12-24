@@ -1271,6 +1271,25 @@ sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then
     if (++deneme > 20) clearInterval(zamanlayici);
   }, 300);
 })();
+<script>
+window.addEventListener("load", function(){
+  setTimeout(function(){
+    document.querySelectorAll("select").forEach(function(s){
+      var liste = Array.from(s.options);
+      var fs20 = liste.find(function(o){ return o.textContent.trim() === "FS20"; });
+      if (!fs20) return;
+      var son = fs20;
+      ["FS19","FS18","FS14"].forEach(function(v){
+        var o = liste.find(function(x){ return x.textContent.trim() === v; });
+        if (!o) {
+          o = new Option(v, fs20.value.replace("20", v.slice(2)));
+          son.after(o);
+        }
+        son = o;
+      });
+    });
+  }, 1000);
+});
 </script>
 </body>
 </html>
