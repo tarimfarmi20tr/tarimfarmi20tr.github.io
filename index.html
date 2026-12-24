@@ -353,24 +353,57 @@ header .menu-liste{left:auto;right:0}
   </div>
 </div>
 
-<!-- Profil (isim değiştir) -->
-<div class="modal" id="mProfile" onclick="if(event.target===this)closeM('mProfile')">
+<!-- Profil sayfası -->
+<style>
+#mProfile{align-items:stretch}
+#mProfile .sheet{width:100%;max-width:600px;height:100%;max-height:100%;border-radius:0;overflow:auto}
+#mProfile .geriBtn{display:none!important}
+.prUst{display:flex;align-items:center;gap:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.prUst button{width:44px;height:44px;border-radius:50%;border:0;background:#161d1a;color:#fff;font-size:20px}
+.prOzet{display:flex;align-items:center;gap:10px;margin:18px 0 10px}
+#pAv .av{border:3px solid var(--g);display:grid;place-items:center}
+.prSayi{flex:1;text-align:center}.prSayi b{display:block;font-size:22px}.prSayi span{color:var(--mut);font-size:14px}
+.prIki{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.prGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prKart{background:#0e1412;border:1px solid var(--line);border-radius:14px;overflow:hidden;color:#fff;text-align:left;padding:0;font:inherit}
+.prKart img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block}
+.prKart div{padding:8px}.prKart small{display:block;color:var(--mut)}
+</style>
+<div class="modal" id="mProfile">
   <div class="sheet">
-    <h2>👤 Profilim</h2>
-    <div style="text-align:center"><div id="pAv"></div>
-      <label class="btn dark" style="display:inline-block;color:#fff">📷 Fotoğraf seç<input type="file" id="pFoto" accept="image/*" style="display:none" onchange="fotoYukle(this)"></label></div>
-    <label>Kullanıcı adın (modlarında ve yorumlarında bu isim görünür)</label>
-    <input id="pName" maxlength="30">
-    <label>Hakkımda</label>
-    <textarea id="pBio" maxlength="150" style="min-height:60px"></textarea>
-    <button class="btn" id="pBtn" style="width:100%;margin-top:16px" onclick="saveProfile()">Kaydet</button>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">
-      <button class="btn dark" onclick="closeM('mProfile');openInbox()">💬 Mesajlarım</button>
-      <button class="btn dark" onclick="uyeListesi()">👥 Üyeler</button>
+    <div class="prUst"><button type="button" onclick="closeM('mProfile')" aria-label="Geri">←</button><b id="pBaslik"></b></div>
+    <div class="prOzet">
+      <div id="pAv"></div>
+      <div class="prSayi"><b id="pMod">0</b><span>Mod</span></div>
+      <div class="prSayi"><b id="pTakip">–</b><span>Takipçi</span></div>
+      <div class="prSayi"><b id="pIndir">0</b><span>İndirme</span></div>
     </div>
-    <p class="mut" id="pStat" style="text-align:center;margin-top:12px"></p>
-    <button class="btn red" style="width:100%;margin-bottom:8px" onclick="closeM('mProfile');logout()">🚪 Çıkış yap</button>
-    <div id="pUyeler"></div>
+    <h2 id="pAd"></h2>
+    <p class="mut" id="pHak" style="text-align:center;margin:18px 0;white-space:pre-wrap"></p>
+    <div id="pBenim">
+      <div class="prIki">
+        <button type="button" class="btn dark" onclick="profDuzenle('pBio')">✏️ Biyografiyi düzenle</button>
+        <button type="button" class="btn dark" onclick="profDuzenle('pName')">🔤 Kullanıcı adı</button>
+      </div>
+      <div id="pForm" class="hidden">
+        <label>Kullanıcı adın</label><input id="pName" maxlength="30">
+        <label>Hakkımda</label><textarea id="pBio" maxlength="150" style="min-height:60px"></textarea>
+        <button type="button" class="btn" id="pBtn" style="width:100%;margin:8px 0" onclick="saveProfile()">Kaydet</button>
+      </div>
+      <label class="btn dark" style="display:block;text-align:center;color:#fff;margin-bottom:8px">🖼️ Profil resmi<input type="file" id="pFoto" accept="image/*" style="display:none" onchange="fotoYukle(this)"></label>
+      <div class="prIki">
+        <button type="button" class="btn dark" onclick="closeM('mProfile');openInbox()">💬 Mesajlarım</button>
+        <button type="button" class="btn dark" onclick="uyeListesi()">👥 Üyeler</button>
+      </div>
+      <button type="button" class="btn red" style="width:100%" onclick="closeM('mProfile');logout()">🚪 Çıkış yap</button>
+      <div id="pUyeler"></div>
+    </div>
+    <div id="pBaskasi" class="prIki hidden">
+      <button type="button" class="btn" id="pTakipBtn" onclick="takipDegis()">➕ Takip et</button>
+      <button type="button" class="btn dark" onclick="profMesaj()">✉ Mesaj gönder</button>
+    </div>
+    <h3 style="margin:18px 0 10px;border-top:1px solid var(--line);padding-top:14px;color:var(--g)">Paylaştığı modlar</h3>
+    <div class="prGrid" id="pModlar"></div>
   </div>
 </div>
 
@@ -664,7 +697,7 @@ function render(){
       <div class="badge">${esc(m.game)}</div>
       <div class="info">
         <h3>${esc(m.title)}</h3>
-        <div class="meta">${esc(m.category)} · ${platPills(m.platform)} · ${ago(m.created_at)} · ⬇ ${m.downloads}${m.author?` · ${av(m.user_id,20)} ${esc(m.author)}`:""}</div>
+        <div class="meta">${esc(m.category)} · ${platPills(m.platform)} · ${ago(m.created_at)} · ⬇ ${m.downloads}${m.author?` · <span style="cursor:pointer" ${m.user_id?`onclick="profilAc('${m.user_id}')"`:""}>${av(m.user_id,20)} <u>${esc(m.author)}</u></span>`:""}</div>
         ${m.description?`<p>${esc(m.description)}</p>`:""}
         ${rateHtml(m)}
         <div class="acts">
@@ -1090,14 +1123,58 @@ async function loadProfs(){
   if(error)return;
   profs={};(data||[]).forEach(p=>profs[p.user_id]=p);render();
 }
+let profId=null,takipEdiyor=false;
 function openProfile(){
   if(!user){openLogin();return}
-  const benim=mods.filter(m=>m.user_id===user.id);
-  $("pName").value=myName();$("pBio").value=profs[user.id]?.hakkinda||"";
-  $("pAv").innerHTML=av(user.id,96)+"<br>";$("pUyeler").innerHTML="";
-  $("pStat").textContent=`📦 ${benim.length} mod · ⬇ ${benim.reduce((t,m)=>t+(m.downloads||0),0)} indirme`;
-  openM("mProfile");
+  profilAc(user.id);
 }
+function profilAc(uid,fb){
+  const ben=user&&uid===user.id;
+  const ad=ben?myName():(profs[uid]?.ad||nameOf(uid,fb));
+  const benim=mods.filter(m=>m.user_id===uid),paket=paketler.filter(p=>p.user_id===uid);
+  profId=uid;takipEdiyor=false;
+  $("pBaslik").textContent=$("pAd").textContent=ad;
+  $("pAv").innerHTML=av(uid,96);
+  $("pHak").textContent=profs[uid]?.hakkinda||(ben?"Henüz biyografi eklemedin.":"");
+  $("pMod").textContent=benim.length+paket.length;
+  $("pIndir").textContent=benim.reduce((t,m)=>t+(m.downloads||0),0);
+  $("pTakip").textContent="–";$("pTakipBtn").textContent="➕ Takip et";
+  $("pBenim").classList.toggle("hidden",!ben);$("pBaskasi").classList.toggle("hidden",!!ben);
+  $("pForm").classList.add("hidden");$("pUyeler").innerHTML="";
+  if(ben){$("pName").value=ad;$("pBio").value=profs[uid]?.hakkinda||""}
+  const kart=(img,t,alt,fn)=>`<button type="button" class="prKart" onclick="${fn}">${img?`<img loading="lazy" src="${esc(img)}" alt="">`:""}<div><b>${esc(t)}</b><small>${esc(alt)}</small></div></button>`;
+  $("pModlar").innerHTML=benim.map(m=>kart(imgList(m.image_url)[0],m.title,`${m.game} · ⬇ ${m.downloads||0}`,`profModAc('${m.id}')`)).join("")
+    +paket.map(p=>kart((p.images||[]).filter(okUrl)[0],p.title,`${p.game} · Toplu mod`,"location.href='toplu-modlar.html'")).join("")
+    ||'<p class="mut">Henüz mod yok.</p>';
+  openM("mProfile");$("mProfile").querySelector(".sheet").scrollTop=0;
+  takipYukle(uid);
+}
+async function takipYukle(uid){
+  const {count,error}=await sb.from("takipciler").select("*",{count:"exact",head:true}).eq("takip_edilen",uid);
+  if(error||profId!==uid)return;
+  $("pTakip").textContent=count||0;
+  if(!user||uid===user.id)return;
+  const r=await sb.from("takipciler").select("takipci").eq("takip_edilen",uid).eq("takipci",user.id);
+  if(r.error||profId!==uid)return;
+  takipEdiyor=r.data.length>0;
+  $("pTakipBtn").textContent=takipEdiyor?"✔ Takiptesin":"➕ Takip et";
+}
+async function takipDegis(){
+  if(!user){closeM("mProfile");openLogin();return}
+  const btn=$("pTakipBtn"),uid=profId;btn.disabled=true;
+  const t=sb.from("takipciler");
+  const {error}=takipEdiyor?await t.delete().eq("takip_edilen",uid).eq("takipci",user.id):await t.insert({takip_edilen:uid,takipci:user.id});
+  btn.disabled=false;
+  if(error){toast("İşlem yapılamadı: "+error.message);return}
+  await takipYukle(uid);
+}
+function profMesaj(){
+  if(!user){closeM("mProfile");toast("Mesaj göndermek için giriş yap");openLogin();return}
+  const id=profId,name=$("pAd").textContent;
+  closeM("mProfile");thread={id,name};openM("mMsg");renderMsg();loadMsgs();
+}
+function profDuzenle(alan){$("pForm").classList.remove("hidden");$(alan).focus()}
+function profModAc(id){closeM("mProfile");setTimeout(()=>goMod(id),300)}
 async function profYaz(alan){
   const row={user_id:user.id,ad:myName(),...alan};
   const {error}=await sb.from("profiller").upsert(row);
@@ -1157,7 +1234,7 @@ function uyeCiz(){
   const q=$("uAra").value.trim().toLocaleLowerCase("tr");
   $("uListe").innerHTML=Object.entries(tumUyeler).filter(([,p])=>(p.ad||"").toLocaleLowerCase("tr").includes(q))
     .sort((x,y)=>(x[1].ad||"").localeCompare(y[1].ad||"","tr"))
-    .map(([id,p])=>`<div class="uye">${p.foto?`<img class="av" style="width:40px;height:40px" src="${esc(p.foto)}" alt="">`:av(id,40)}<div><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Üye bulunamadı.</div>';
+    .map(([id,p])=>`<div class="uye">${p.foto?`<img class="av" style="width:40px;height:40px" src="${esc(p.foto)}" alt="">`:av(id,40)}<div onclick="profilAc('${id}',tumUyeler['${id}'].ad)" style="cursor:pointer"><b>${esc(p.ad||"Üye")}</b><br><small class="mut">${esc(p.hakkinda||"")}</small></div><button class="btn" onclick="uyeMesaj('${id}')">✉ Mesaj</button></div>`).join("")||'<div class="empty">Üye bulunamadı.</div>';
 }
 function uyeMesaj(id){
   closeM("mProfile");
