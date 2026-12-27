@@ -123,7 +123,10 @@ select,input,textarea{font:inherit}
 .dots{display:flex;justify-content:center;align-items:center;gap:8px;margin:12px 0 2px}
 .dots i{display:block;width:10px;height:10px;border-radius:50%;background:#4a554f;transition:width .3s,background .3s;cursor:pointer}
 .dots i.on{width:34px;border-radius:6px;background:#fff}
-.card.flash{box-shadow:0 0 0 3px var(--g)}
+.card.flash,.pk.flash{box-shadow:0 0 0 3px var(--g)}
+.card,.pk{position:relative}
+.tur{position:absolute;top:12px;left:12px;z-index:2;pointer-events:none;padding:6px 12px;border-radius:10px;font-size:14px;font-weight:800;color:#06210a;background:#7ed300;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.tur.toplu{background:#ffb300;color:#241800}
 .foot{margin-top:26px;padding:16px 4px 80px;border-top:1px solid var(--line);color:var(--mut);font-size:13px;line-height:1.6;text-align:center}
 .foot a{color:var(--g);text-decoration:none;font-weight:700}
 .own{display:flex!important;gap:10px;align-items:flex-start;color:#fff!important;font-size:14px!important;margin-top:14px!important}
@@ -513,13 +516,23 @@ async function loadMods(){
 
 /* ---- Otomatik kayan öne çıkan modlar ---- */
 let slideIdx=0, lastUser=0;
+const turRozet=t=>t==="toplu"?'<span class="tur toplu">📦 Toplu Mod</span>':'<span class="tur">🚜 Tekli Mod</span>';
+function paketGorsel(p){
+  const im=(p.images||[]).filter(okUrl)[0];
+  if(im)return im;
+  const yt=(p.video_url||"").match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
+  return yt?`https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg`:"";
+}
 function renderSlider(){
-  const a=mods.slice(0,8),box=$("slider");
+  const yeni=(x,y)=>new Date(y.created_at)-new Date(x.created_at),box=$("slider");
+  /* 8 yer: en fazla 4 toplu paket her zaman görünür, kalanı en yeni modlar */
+  const pk=[...paketler].sort(yeni).slice(0,4);
+  const a=[...pk,...mods.slice(0,8-pk.length)].sort(yeni);
   if(!a.length){box.innerHTML="";return}
   slideIdx=0;
   box.innerHTML=`<div class="strack" id="strack">${a.map(m=>{
-    const im=imgList(m.image_url)[0];
-    return `<div class="slide" onclick="goMod('${m.id}')">${im?`<img src="${esc(im)}" alt="">`:""}<div class="sbadge">${esc(m.game)}</div><div class="stxt"><h3>${esc(m.title)}</h3><p>${esc(m.category)} · ${esc(m.platform)} · ${ago(m.created_at)}</p></div></div>`;
+    const im=m.paket?paketGorsel(m):imgList(m.image_url)[0];
+    return `<div class="slide" onclick="${m.paket?"goPaket":"goMod"}('${m.id}')">${im?`<img src="${esc(im)}" alt="">`:""}${turRozet(turOf(m))}<div class="sbadge">${esc(m.game)}</div><div class="stxt"><h3>${esc(m.title)}</h3><p>${m.paket?"":esc(m.category)+" · "}${esc(m.platform)} · ${ago(m.created_at)}</p></div></div>`;
   }).join("")}</div><div class="dots" id="sdots">${a.map((_,i)=>`<i class="${i===0?"on":""}" onclick="slideTo(${i},true)"></i>`).join("")}</div>`;
   const t=$("strack");
   t.addEventListener("scroll",()=>{slideIdx=Math.round(t.scrollLeft/t.clientWidth);dotsUpd()},{passive:true});
@@ -693,6 +706,7 @@ function render(){
   if(!list.length){$("list").innerHTML='<div class="empty">'+(plat==="ios"?"iOS (IPA) bölümünde":plat==="android"?"Android (APK) bölümünde":"")+' '+(mods.length?"Bu filtrelere uyan mod yok.":"Henüz mod eklenmedi.")+'</div>';return}
   $("list").innerHTML=list.map(m=>`
     <div class="card" id="mod-${m.id}">
+      ${turRozet(turOf(m))}
       ${gallery(m.image_url)}
       <div class="badge">${esc(m.game)}</div>
       <div class="info">
@@ -1274,9 +1288,14 @@ function paketHtml(p){
   const link=(u,t)=>{if(okUrl(u))l.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`)};
   link(p.apk_url,"🤖 APK indir");link(p.ipa_url,"🍎 IPA indir");
   (p.links||[]).forEach(x=>link(x.url,"⬇ "+(x.label||"İndir")));
-  return `<article class="pk">${m.length?`<div class="pkm">${m.map(x=>`<div class="pki">${x}</div>`).join("")}</div>`:""}
-    <div class="info"><h3>${esc(p.title)}</h3><div class="meta">${esc(p.game)} · ${esc(p.platform)} · ${ago(p.created_at)}${m.length>1?" · kaydır ›":""}</div>
+  return `<article class="pk" id="pk-${p.id}">${turRozet("toplu")}${m.length?`<div class="pkm">${m.map(x=>`<div class="pki">${x}</div>`).join("")}</div>`:""}
+    <div class="info"${m.length?"":' style="padding-top:52px"'}><h3>${esc(p.title)}</h3><div class="meta">${esc(p.game)} · ${esc(p.platform)} · ${ago(p.created_at)}${m.length>1?" · kaydır ›":""}</div>
     ${p.description?`<p>${esc(p.description)}</p>`:""}<div class="pkl">${l.join("")}</div></div></article>`;
+}
+function goPaket(id){
+  plat="ALL";tur="toplu";game="ALL";cat="ALL";$("q").value="";render();
+  const el=$("pk-"+id);
+  if(el){el.scrollIntoView({behavior:"smooth",block:"center"});el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1800)}
 }
 const modCiz=render;
 render=function(){
@@ -1296,7 +1315,7 @@ $("list").addEventListener("click",e=>{
 sb.from("toplu_paketler").select("*").order("created_at",{ascending:false}).then(({data,error})=>{
   if(error){toast("Paketler yüklenemedi: "+error.message);return}
   paketler=(data||[]).map(p=>({...p,paket:true,game:String(p.game||"").replace(/\s+/g,"").toUpperCase()}));
-  render();
+  render();renderSlider();
 });
 </script>
 <script>
