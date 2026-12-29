@@ -111,8 +111,8 @@
     <h3>🎬 Tanıtım (video ve/veya fotoğraf)</h3>
     <label>Video linki (YouTube veya .mp4 linki)</label>
     <input id="fVideo" placeholder="https://youtu.be/...">
-    <label>veya video dosyası yükle</label>
-    <input id="fVideoFile" type="file" accept="video/*">
+    
+    <input id="fVideoFile" class="hidden" type="file" accept="video/*">
     <label>Fotoğraflar (en fazla 6)</label>
     <div class="thumbs" id="oldImgs"></div>
     <input id="fImgs" type="file" accept="image/*" multiple>
@@ -121,12 +121,12 @@
     <h3>🔗 İndirme linkleri</h3>
     <div id="lrows"></div>
     <button class="b dark" type="button" onclick="addRow()">+ Link ekle</button>
-    <div class="hint">İstediğin kadar Mediafire, Drive, Mega linki ekleyebilirsin.</div>
+    <div class="hint">APK/IPA ve videoları Mediafire, Drive, Mega veya YouTube’a yükleyip linkini ekle.</div>
 
-    <h3>📁 Direkt dosya yükle (en fazla 50 MB)</h3>
+    <div class="hidden">
     <div id="wApk"><label>🤖 APK dosyası</label><div id="oldApk" class="rm hidden"><input type="checkbox" id="rmApk"><span></span></div><input id="fApk" type="file" accept=".apk,.zip,.rar,.7z"></div>
     <div id="wIpa" class="hidden"><label>🍎 IPA dosyası</label><div id="oldIpa" class="rm hidden"><input type="checkbox" id="rmIpa"><span></span></div><input id="fIpa" type="file" accept=".ipa,.zip"></div>
-    <div class="hint">Büyük paketler için yukarıdan Mediafire/Drive linki ekle.</div>
+    </div>
 
     <label class="own"><input type="checkbox" id="fOwn"><span>Bu modları kendim yaptım veya paylaşma iznim var. Başkasına ait modu izinsiz eklemeyeceğim. *</span></label>
     <button class="b" id="saveBtn" style="width:100%;margin-top:16px" onclick="savePack()">Kaydet</button>
@@ -395,8 +395,7 @@ async function savePack(){
 (async()=>{await initAuth();await loadPacks()})();
 </script><script>
 (function () {
-  const SUPABASE_URL = "BURAYA_URL";
-const SUPABASE_KEY = "BURAYA_ANON_KEY";
+  const SUPABASE_KEY = SUPABASE_ANON_KEY;
   const H = { apikey: SUPABASE_KEY, Authorization: "Bearer " + SUPABASE_KEY, "Content-Type": "application/json" };
   let counts = {};
 
