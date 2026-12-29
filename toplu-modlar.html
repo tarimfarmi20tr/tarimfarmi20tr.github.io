@@ -195,7 +195,7 @@ function mediaHtml(p){
   if(p.video_url){
     const id=ytId(p.video_url);
     if(id) items.push(`<div class="it" data-yt="${id}"><button class="thumb" style="background-image:url('https://i.ytimg.com/vi/${id}/hqdefault.jpg')" aria-label="Videoyu oynat"><span class="play"></span></button></div>`);
-    else if(okUrl(p.video_url)) items.push(`<div class="it"><video controls preload="metadata" playsinline src="${esc(p.video_url)}"></video></div>`);
+    else if(okUrl(p.video_url)) items.push(`<div class="it"><video controls preload="none" playsinline src="${esc(p.video_url)}"></video></div>`);
   }
   (p.images||[]).filter(okUrl).forEach(u=>items.push(`<div class="it"><img loading="lazy" src="${esc(u)}" alt=""></div>`));
   if(!items.length) return "";
@@ -315,11 +315,25 @@ function openEdit(id){
 }
 
 function safeName(n){return n.replace(/[^\w.\-]+/g,"_").slice(-80)}
+/* Yüklemeden önce resmi küçült (en fazla 1280px) */
+async function kucult(f){
+  if(!f.type.startsWith("image/")||f.type==="image/gif")return f;
+  try{
+    const im=await createImageBitmap(f),k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    const al=t=>new Promise(r=>c.toBlob(r,t,.8));
+    let b=await al("image/webp");
+    if(!b||b.type!=="image/webp")b=await al("image/jpeg");
+    if(!b||b.size>=f.size)return f;
+    return new File([b],"resim."+(b.type==="image/webp"?"webp":"jpg"),{type:b.type});
+  }catch(e){return f}
+}
 async function upload(file,label){
   if(file.size>MAX_MB*1048576) throw new Error(`${file.name} ${MAX_MB} MB'dan büyük. Mediafire/Drive linki kullan.`);
   $("prog").textContent="Yükleniyor: "+label+"…";
   const path=`${user.id}/${Date.now()}-${safeName(file.name)}`;
-  const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream"});
+  const {error}=await sb.storage.from(BUCKET).upload(path,file,{contentType:file.type||"application/octet-stream",cacheControl:"31536000"});
   if(error) throw new Error(label+": "+error.message);
   return sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
 }
@@ -347,7 +361,7 @@ async function savePack(){
     let video_url=vurl||null;
     if(vf) video_url=await upload(vf,"video");
     const images=[...keepImgs];
-    for(let i=0;i<newImgs.length;i++) images.push(await upload(newImgs[i],`fotoğraf ${i+1}/${newImgs.length}`));
+    for(let i=0;i<newImgs.length;i++) images.push(await upload(await kucult(newImgs[i]),`fotoğraf ${i+1}/${newImgs.length}`));
     const row={title,game:$("fGame").value,platform:plat,description:$("fDesc").value.trim()||null,video_url,images,links};
 
     if(apk){row.apk_url=await upload(apk,"APK");row.apk_name=apk.name;row.apk_size=apk.size}
