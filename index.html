@@ -549,7 +549,7 @@ function renderSlider(){
     const y=yarilar[k];y.i=0;
     return `<div class="yari ${k}" id="yari-${k}">${turRozet(k)}${y.liste.map((m,i)=>{
       const im=m.paket?paketGorsel(m):imgList(m.image_url)[0];
-      return `<div class="kare ${i?"":"on"}">${im?`<img src="${esc(im)}" alt="">`:""}<div class="kyazi"><h3>${esc(m.title)}</h3><p>${esc(m.game)} · ${ago(m.created_at)}</p></div></div>`;
+      return `<div class="kare ${i?"":"on"}">${im?`<img ${i?"data-src":"src"}="${esc(im)}" alt="">`:""}<div class="kyazi"><h3>${esc(m.title)}</h3><p>${esc(m.game)} · ${ago(m.created_at)}</p></div></div>`;
     }).join("")}<div class="dots">${y.liste.map((_,i)=>`<i class="${i?"":"on"}"></i>`).join("")}</div></div>`;
   }).join("")}</div>`;
   dolu.forEach(k=>{
@@ -569,6 +569,8 @@ function renderSlider(){
 function goster(k,i){
   const el=$("yari-"+k),y=yarilar[k],n=y.liste.length;if(!el||!n)return;
   y.i=(i+n)%n;
+  const r=el.querySelectorAll(".kare")[y.i]?.querySelector("img[data-src]");
+  if(r){r.src=r.dataset.src;r.removeAttribute("data-src")}
   el.querySelectorAll(".kare").forEach((d,j)=>d.classList.toggle("on",j===y.i));
   el.querySelectorAll(".dots i").forEach((d,j)=>d.classList.toggle("on",j===y.i));
 }
@@ -642,15 +644,16 @@ function katCiz(){
 }
 async function katKaydet(){
   const v=i=>$(i).value.trim();
-  const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo"),f=$("kImg").files[0];
+  const ad=v("kAd"),fiyat=v("kFiyat"),video=v("kVideo");let f=$("kImg").files[0];
   if(!ad||!fiyat){toast("Mod adı ve fiyat zorunlu");return}
   if(video&&!ytId(video)){toast("Geçerli bir YouTube linki yapıştır");return}
   const btn=$("kBtn");btn.disabled=true;
   try{
     let gorsel=null;
     if(f){
+      f=await kucult(f);
       const path=`katalog-${Date.now()}.${(f.name.split(".").pop()||"jpg").toLowerCase()}`;
-      const up=await sb.storage.from("mod-gorselleri").upload(path,f,{contentType:f.type});
+      const up=await sb.storage.from("mod-gorselleri").upload(path,f,{contentType:f.type,cacheControl:CC});
       if(up.error)throw up.error;
       gorsel=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
     }
@@ -755,6 +758,21 @@ function render(){
 
 /* image_url alanında her satırda bir görsel adresi tutulur */
 const MAX_IMG=4;
+const CC="31536000";
+/* Yüklemeden önce resmi küçült (en fazla 1280px) */
+async function kucult(f){
+  if(!f.type.startsWith("image/")||f.type==="image/gif")return f;
+  try{
+    const im=await createImageBitmap(f),k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement("canvas");
+    c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    const al=t=>new Promise(r=>c.toBlob(r,t,.8));
+    let b=await al("image/webp");
+    if(!b||b.type!=="image/webp")b=await al("image/jpeg");
+    if(!b||b.size>=f.size)return f;
+    return new File([b],"resim."+(b.type==="image/webp"?"webp":"jpg"),{type:b.type});
+  }catch(e){return f}
+}
 const imgList=s=>(s||"").split(/\s+/).filter(Boolean);
 function gallery(s){
   const a=imgList(s);
@@ -995,7 +1013,7 @@ async function savePaket(title,dl,mf){
   const btn=$("saveBtn");btn.disabled=true;btn.textContent="Kaydediliyor...";
   const yukle=async f=>{
     const path=`${user.id}/${Date.now()}-${f.name.replace(/[^\w.\-]+/g,"_").slice(-80)}`;
-    const up=await sb.storage.from("toplu").upload(path,f,{contentType:f.type||"application/octet-stream"});
+    const up=await sb.storage.from("toplu").upload(path,f,{contentType:f.type||"application/octet-stream",cacheControl:CC});
     if(up.error)throw up.error;
     return sb.storage.from("toplu").getPublicUrl(path).data.publicUrl;
   };
@@ -1069,10 +1087,11 @@ async function saveMod(){
   const btn=$("saveBtn");btn.disabled=true;btn.textContent="Kaydediliyor...";
   try{
     const urls=[...kept,...links];
-    for(const f of files){
+    for(let f of files){
+      f=await kucult(f);
       const ext=(f.name.split(".").pop()||"jpg").toLowerCase();
       const path=Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
-      const up=await sb.storage.from("mod-gorselleri").upload(path,f,{contentType:f.type});
+      const up=await sb.storage.from("mod-gorselleri").upload(path,f,{contentType:f.type,cacheControl:CC});
       if(up.error)throw up.error;
       urls.push(sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl);
     }
@@ -1080,7 +1099,7 @@ async function saveMod(){
       btn.textContent="Mod dosyası yükleniyor...";
       const ext=(mf.name.split(".").pop()||"zip").toLowerCase().replace(/[^a-z0-9]/g,"");
       const fp=Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
-      const up=await sb.storage.from("mod-dosyalari").upload(fp,mf,{contentType:mf.type||"application/octet-stream"});
+      const up=await sb.storage.from("mod-dosyalari").upload(fp,mf,{contentType:mf.type||"application/octet-stream",cacheControl:CC});
       if(up.error)throw up.error;
       dl=sb.storage.from("mod-dosyalari").getPublicUrl(fp,{download:mf.name}).data.publicUrl;
     }
@@ -1151,7 +1170,7 @@ async function bilIzinIste(){
   if(await Notification.requestPermission()==="granted")toast("Bildirimler açıldı");
   $("bilIzin").innerHTML="";
 }
-setInterval(()=>{if(user){loadMsgs();loadBil()}},45000);
+setInterval(()=>{if(user&&!document.hidden){loadMsgs();loadBil()}},180000);
 </script>
 <script>
 /* Menü aç / kapat */
@@ -1235,7 +1254,7 @@ async function fotoYukle(inp){
     c.getContext("2d").drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,256,256);
     const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",.85));
     const path=`avatar-${user.id}-${Date.now()}.jpg`;
-    const up=await sb.storage.from("mod-gorselleri").upload(path,blob,{contentType:"image/jpeg"});
+    const up=await sb.storage.from("mod-gorselleri").upload(path,blob,{contentType:"image/jpeg",cacheControl:CC});
     if(up.error)throw up.error;
     const foto=sb.storage.from("mod-gorselleri").getPublicUrl(path).data.publicUrl;
     if(await profYaz({foto})){$("pAv").innerHTML=av(user.id,96)+"<br>";toast("Fotoğrafın güncellendi")}
@@ -1310,7 +1329,7 @@ function topluAc(){
 function paketHtml(p){
   const m=[],v=p.video_url||"",yt=v.match(/(?:youtu\.be\/|v=|shorts\/|embed\/|live\/)([\w-]{11})/);
   if(yt)m.push(`<button type="button" class="pkv" data-yt="${yt[1]}" style="background-image:url(https://i.ytimg.com/vi/${yt[1]}/hqdefault.jpg)" aria-label="Videoyu oynat">▶</button>`);
-  else if(okUrl(v))m.push(`<video controls preload="metadata" playsinline src="${esc(v)}"></video>`);
+  else if(okUrl(v))m.push(`<video controls preload="none" playsinline src="${esc(v)}"></video>`);
   (p.images||[]).filter(okUrl).forEach(u=>m.push(`<img loading="lazy" src="${esc(u)}" alt="">`));
   const l=[];
   const link=(u,t)=>{if(okUrl(u))l.push(`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}</a>`)};
