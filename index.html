@@ -357,12 +357,12 @@ header .menu-liste{left:auto;right:0}
     <div id="wVideo" class="hidden">
       <label>YouTube video linki</label><input id="fVideo" placeholder="https://youtu.be/..." oninput="videoOnizle()">
       <div id="vOn" style="margin-top:8px"></div>
-      <label>veya video dosyası yükle (en fazla 50 MB)</label><input id="fVideoFile" type="file" accept="video/*">
+      <input id="fVideoFile" class="hidden" type="file" accept="video/*">
     </div>
     <div id="wImg"><label>Görseller (en fazla 4, ilki kapak olur)</label><div class="thumbs" id="thumbs"></div><input id="fImg" type="file" accept="image/*" multiple>
     <label>veya görsel linkleri (aralarında boşluk bırak)</label><input id="fImgUrl" placeholder="https://... https://..."></div>
-    <label>Mod nasıl eklenecek?</label>
-    <select id="fHow" onchange="syncHow()"><option value="link">🔗 Link yapıştır (büyük modlar)</option><option value="file">📦 Dosya yükle (APK / IPA / ZIP, en fazla 50 MB)</option></select>
+    
+    <select id="fHow" class="hidden" onchange="syncHow()"><option value="link">🔗 Link yapıştır (büyük modlar)</option><option value="file">📦 Dosya yükle (APK / IPA / ZIP, en fazla 50 MB)</option></select>
     <div id="wLink"><label>İndirme linki * (Drive, Mediafire, Mega vb.)</label><input id="fDl" placeholder="https://..."></div>
     <div id="wFile" class="hidden"><label>Mod dosyası * (.apk .ipa .zip .rar .7z)</label><input id="fFile" type="file"><div class="mut" id="fileInfo" style="font-size:13px;margin-top:6px"></div></div>
     <p class="mut" style="font-size:13px;margin-top:12px">Modu Google Drive, Mediafire veya Mega'ya yükleyip herkese açık indirme linkini yapıştır. Sadece kendi yaptığın ya da paylaşma izni olan modları ekle.</p>
